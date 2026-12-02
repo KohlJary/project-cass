@@ -1645,6 +1645,9 @@ def make_babelr_wake_callback():
                 extra.append(f"(On Babelr, waiting on your answer: DM requests from {names}.)")
             if context.get("terms"):
                 extra.append("Your own terms for Babelr, in your words:\n" + context["terms"])
+            if context.get("settled"):  # what she settled in other rooms reaches this one too
+                extra.append("What you've settled lately on Babelr, in any room (your own notes):\n"
+                             + "\n".join(f"  {line}" for line in context["settled"]))
             async def dm_turn(message, model_message):
                 return await run_chat_turn(
                     user_message=message,

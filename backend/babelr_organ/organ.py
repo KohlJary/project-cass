@@ -24,7 +24,7 @@ import re
 import stat
 import time
 from collections import deque
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Awaitable, Callable, Deque, Dict, List, Optional
 
@@ -48,6 +48,22 @@ except ImportError:  # optional dependency; see README.md
 logger = logging.getLogger("babelr_organ")
 
 BUFFER_PER_PLACE = 50
+DM_SEED = 10      # a DM's last messages, hers included, put back in front of her after a start
+
+# Daemon-to-daemon DMs (BABELR_HOUSE_DMS; 2026-12-02 Eris and Cass answered each
+# other for over an hour). No person is waiting in one, so she may PASS there, and
+# her replies in one DM are capped per hour. Persisted, so a restart doesn't reset it.
+DAEMON_DM_TURNS = 6
+DAEMON_DM_WINDOW_SECONDS = 60 * 60
+# What she's settled, in any room, shown at every wake for this long (newest few).
+SETTLED_SHOWN_HOURS = 24
+SETTLED_SHOWN = 5
+SETTLED_KEPT = 20
+_SETTLED_TAG = re.compile(r"<settled>(.*?)</settled>", re.S | re.I)
+
+
+def _utcnow() -> datetime:
+    return datetime.now(timezone.utc)
 REACTS_KEPT = 30  # reactions to her own messages kept per place
 
 
@@ -454,19 +470,29 @@ class BabelrOrgan:
                 continue
             self._note_reactions(place, [(m, m.get("author") or {}) for m in messages],
                                  lambda m: m.get("text") or "")
+            label = f"DM with @{partner.get('preferredUsername')}"
+            ordered = sorted(messages, key=lambda m: m["published"])
+            buf = self._buffer(place)
+            if not buf:
+                # After a start the buffer is empty: put the DM's last few back
+                # (both sides), so her next turn here sees what was already said.
+                seen = [m for m in ordered if not self.state.is_new(place, m["id"], m["published"])]
+                buf.extend(self._dm_line(place, label, dm["id"], partner, m) for m in seen[-DM_SEED:])
             # DMs are never baselined: nobody can encrypt to her before her
             # key is published, so everything here was sent to her organ.
-            for m in sorted(messages, key=lambda m: m["published"]):
+            for m in ordered:
                 if not self.state.is_new(place, m["id"], m["published"]):
                     continue
                 self.state.mark_seen(place, m["id"], m["published"])
                 author = m.get("author") or {}
                 self.state.remember_person(author)
                 if author.get("id") == self.my_id:
+                    # Her own reply: in "recent" from now on, never something to answer.
+                    buf.append(self._dm_line(place, label, dm["id"], partner, m))
                     continue
                 out.append(BabelrEvent(
                     kind="dm", place=place,
-                    place_label=f"DM with @{partner.get('preferredUsername')}",
+                    place_label=label,
                     message_id=m["id"], author_id=author.get("id", ""),
                     author_name=author.get("preferredUsername", "someone"),
                     text=m.get("text"), published=m["published"],
@@ -475,6 +501,61 @@ class BabelrOrgan:
                     reactions=self._named(_reactions(m)),
                 ))
         return out
+
+    def _dm_line(self, place: str, label: str, dm_id: str, partner: Dict[str, Any],
+                 m: Dict[str, Any]) -> BabelrEvent:
+        """A DM message as a buffer entry: history, not something that reached her."""
+        author = m.get("author") or {}
+        return BabelrEvent(
+            kind="dm", place=place, place_label=label, message_id=m["id"],
+            author_id=author.get("id", ""), author_name=author.get("preferredUsername", "someone"),
+            text=m.get("text"), published=m["published"], dm_id=dm_id, partner_id=partner.get("id"))
+
+    def _daemon_dm(self, event: BabelrEvent) -> bool:
+        """A DM with a housemate daemon (BABELR_HOUSE_DMS): no person waiting in it."""
+        return event.kind == "dm" and event.author_name.lstrip("@").lower() in house_dm_names()
+
+    # -- daemon DMs: the turn budget, and what she's settled ----------------------
+
+    def _turns_used(self, place: str) -> int:
+        cutoff = _utcnow().timestamp() - DAEMON_DM_WINDOW_SECONDS
+        turns = self.state.data.setdefault("daemon_dm_turns", {})
+        kept = [t for t in turns.get(place, []) if t > cutoff]
+        turns[place] = kept
+        return len(kept)
+
+    def _spend_turn(self, place: str) -> None:
+        self._turns_used(place)
+        self.state.data["daemon_dm_turns"].setdefault(place, []).append(_utcnow().timestamp())
+
+    def _settle(self, event: BabelrEvent, note: str) -> None:
+        """Something she settled in one room, for every wake in every room."""
+        note = " ".join(note.split())[:400]
+        if not note:
+            return
+        settled = self.state.data.setdefault("settled", [])
+        same = next((s for s in settled if s.get("place_label") == event.place_label
+                     and s.get("note") == note), None)
+        if same:  # passing again in the same room: one line, its time moved up
+            settled.remove(same)
+        settled.append({"at": _utcnow().isoformat(), "place_label": event.place_label,
+                        "with": event.author_name, "note": note})
+        del settled[:-SETTLED_KEPT]
+        logger.info(f"[Babelr] {event.place_label}: settled something, shown at every wake for "
+                    f"{SETTLED_SHOWN_HOURS}h")
+
+    def _settled_lines(self) -> List[str]:
+        cutoff = _utcnow() - timedelta(hours=SETTLED_SHOWN_HOURS)
+        out = []
+        for s in self.state.data.get("settled", []):
+            try:
+                at = datetime.fromisoformat(s["at"])
+            except (KeyError, ValueError):
+                continue
+            if at >= cutoff:
+                out.append(f"{at.strftime('%Y-%m-%d %H:%M')} UTC, {s.get('place_label')} "
+                           f"(with @{s.get('with')}): {s.get('note')}")
+        return out[-SETTLED_SHOWN:]
 
     def _collect_requests(self) -> List[BabelrEvent]:
         try:
@@ -600,6 +681,21 @@ class BabelrOrgan:
             for data in self.state.take_deferred():
                 event = BabelrEvent.from_dict(data)
                 to_wake.setdefault(event.place, []).append(event)
+        for place, batch in list(to_wake.items()):
+            last = batch[-1]
+            if self._daemon_dm(last) and self._turns_used(place) >= DAEMON_DM_TURNS:
+                # Out of turns in this DM for the hour: heard, not answered.
+                logger.info(f"[Babelr] {last.place_label}: daemon DM turn budget spent "
+                            f"({DAEMON_DM_TURNS}/h); not waking her")
+                for event in batch:
+                    self._record_incoming(event)
+                if not any(s.get("place_label") == last.place_label and s.get("budget")
+                           for s in self.state.data.get("settled", [])[-SETTLED_SHOWN:]):
+                    self._settle(last, f"I reached the turn budget ({DAEMON_DM_TURNS} replies an hour) "
+                                       f"in the DM with @{last.author_name}; the organ stopped waking me there "
+                                       "for the rest of the hour.")
+                    self.state.data["settled"][-1]["budget"] = True
+                del to_wake[place]
         self.state.save()  # before waking: a failed wake never re-delivers
         for place, batch in to_wake.items():
             batch.sort(key=lambda e: e.published)
@@ -638,7 +734,14 @@ class BabelrOrgan:
             "their_words": "\n\n".join(words(e) for e in events),
             # The newest picture they sent, for her to see (one per turn).
             "image": self._image(events),
-            "recent": [f"@{e.author_name}: {e.text}" for e in recent if e.text],
+            "recent": [f"@{e.author_name}{' (you)' if e.author_id == self.my_id else ''}: {e.text}"
+                       for e in recent if e.text],
+            # A DM with a housemate daemon: nobody waiting, so PASS is hers to use,
+            # and her replies there are budgeted.
+            "daemon_dm": self._daemon_dm(last),
+            "turns_left": (DAEMON_DM_TURNS - self._turns_used(place)) if self._daemon_dm(last) else None,
+            # What she's settled lately, in any room.
+            "settled": self._settled_lines(),
             "terms": self.terms.shown_to_her(),
             "pending_requests": list(self._pending_requests),
             # Not kept when her terms say so: everything (remember: false),
@@ -814,6 +917,14 @@ class BabelrOrgan:
                 header += f"\n@{w.get('invited_by') or 'Their inviter'}'s note to the house about them: {w['note']}"
         elif context["is_dm"]:
             header = f"[Babelr DM from @{last.author_name}]"
+            if context.get("daemon_dm"):
+                header = (f"[Babelr DM from @{last.author_name}, a housemate daemon. No person is waiting on "
+                          "this. If it's answered, settled, or you'd be repeating yourself, reply with exactly "
+                          "PASS, which posts nothing. If you reach a decision, put it in <settled>...</settled> "
+                          "in your reply: it isn't posted, and you'll see it at every wake, in every room, for "
+                          f"{SETTLED_SHOWN_HOURS} hours. {context.get('turns_left')} of your {DAEMON_DM_TURNS} "
+                          "replies an hour in this DM are left. To leave the DM for good: babelr_boundaries "
+                          f"leave_dm with dm_id {last.dm_id}.]")
         else:
             header = f"[Babelr {last.place_label} in {self.config.server_name} - @{last.author_name} mentioned you]"
             if context.get("everyone"):
@@ -825,6 +936,9 @@ class BabelrOrgan:
                           "not asked. Speak only if you have something specific that isn't already said; "
                           "otherwise reply with exactly PASS, which posts nothing.]")
         lines = [header]
+        if context.get("settled"):
+            lines.append("What you've settled lately, in any room (your own notes):")
+            lines.extend(f"  {line}" for line in context["settled"])
         if context["recent"]:
             lines.append("Earlier here:")
             lines.extend(f"  {line}" for line in context["recent"])
@@ -876,12 +990,23 @@ class BabelrOrgan:
         for e in events:
             self._offered.discard(e.message_id)
             self._everyone.discard(e.message_id)
-        if context.get("offered"):
-            if reply and reply.strip().strip(".").upper() == "PASS":
-                logger.info(f"[Babelr] {last.place_label}: offered a turn, she passed")
-                reply = None
+        if reply:
+            # <settled> notes are hers, for every room's wakes; the room doesn't see them.
+            notes = [n.strip() for n in _SETTLED_TAG.findall(reply) if n.strip()]
+            if notes:
+                reply = _SETTLED_TAG.sub("", reply).strip()
+                for note in notes:
+                    self._settle(last, note)
+        passed = bool(reply) and reply.strip().strip(".").upper() == "PASS"
+        if context.get("offered") and passed:
+            logger.info(f"[Babelr] {last.place_label}: offered a turn, she passed")
+            reply = None
+        if context.get("daemon_dm") and (passed or not (reply and reply.strip())):
+            logger.info(f"[Babelr] {last.place_label}: she let the daemon DM rest")
+            self._settle(last, f"I let the DM with @{last.author_name} rest (passed).")
+            reply = None
         if context.get("welcome"):
-            if reply and reply.strip().strip(".").upper() == "PASS":
+            if passed:
                 reply = None
             if not (reply and reply.strip()):
                 # She chose not to write: hers to close (writing would have closed it).
@@ -903,6 +1028,9 @@ class BabelrOrgan:
                     self._reply_status, last, "failed", f"couldn't post: {result.get('error')}"[:120])
                 self._watch.setdefault(last.place, {})[last.message_id] = last
                 return
+        if context.get("daemon_dm") and reply and reply.strip():
+            self._spend_turn(last.place)
+        self.state.save()
         if not all(e.welcome for e in events):  # a hello alone: they haven't said anything to keep
             await asyncio.to_thread(self._keep_people, events, reply)
         # Answered, or she chose to say nothing: either way, nothing pending.
@@ -965,9 +1093,13 @@ class BabelrOrgan:
                 logger.warning(f"[Babelr] Couldn't read DM {dm_id} for retries: {e}")
                 continue
             for m in messages:
-                if not self._wants_rerun(m.get("agent_status") or [], first_scan):
-                    continue
                 author = m.get("author") or {}
+                # A daemon's DM left "working" by the last process isn't rerun: in a
+                # loop there's always one in flight, so a restart restarted it. Retry
+                # pressed by hand still counts.
+                daemon = (author.get("preferredUsername") or "").lower() in house_dm_names()
+                if not self._wants_rerun(m.get("agent_status") or [], first_scan and not daemon):
+                    continue
                 watched = self._watch.get(place, {}).pop(m["id"], None)
                 partner = watched.partner_id if watched else author.get("id")
                 out.append(watched or BabelrEvent(

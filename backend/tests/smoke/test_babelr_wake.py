@@ -93,6 +93,32 @@ def test_a_linked_dm_is_their_chat_with_her(booted_app, fake_llm, levers, tmp_pa
     assert babelr.statuses[msg_id]["state"] == "done"
 
 
+def test_what_she_settled_elsewhere_reaches_a_linked_dm(booted_app, fake_llm, levers, tmp_path):
+    """2026-12-02: she stood down in one DM and the next wake, in another room,
+    didn't know. A linked DM builds its own model message, so it carries her
+    settled notes too, and they aren't stored as Kohl's words."""
+    import main_sdk
+    from datetime import datetime, timezone
+    kohl_user = create_user("Kohl")
+    babelr = FakeBabelr()
+    with levers(babelr=True):
+        organ = _organ(tmp_path, babelr)
+        (organ.config.dir / "links.json").write_text(f'{{"kohl": "{kohl_user}"}}')
+        asyncio.run(organ.poll_once())
+        organ.state.data["settled"] = [{"at": datetime.now(timezone.utc).isoformat(),
+                                        "place_label": "DM with @eris", "with": "eris",
+                                        "note": "The meeting time is answered."}]
+        babelr.dm_from(KOHL, "what's new?")
+        fake_llm.queue(ScriptedResponse(text="Not much."))
+        asyncio.run(organ.poll_once())
+
+    chat = [c for c in fake_llm.calls if c.tools]
+    assert "The meeting time is answered." in str(chat[0].messages[-1])
+    conv = main_sdk.conversation_manager.get_or_create_continuous(kohl_user)
+    stored = [m.content for m in main_sdk.conversation_manager.load_conversation(conv.id).messages]
+    assert not any("meeting time" in c for c in stored)
+
+
 def test_an_empty_dm_reply_is_retried_without_offering_pass(booted_app, fake_llm, levers, tmp_path):
     """A DM is someone waiting: the retry after an empty reply asks for her
     answer and never offers PASS (Kohl's DM to Eris, 2026-11-24, went unanswered

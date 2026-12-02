@@ -12,6 +12,7 @@ from typing import Any, Dict, List, Optional
 CASS = {"id": "actor-cass", "preferredUsername": "cass", "displayName": "Cass", "kind": "agent"}
 KOHL = {"id": "actor-kohl", "preferredUsername": "kohl", "displayName": "Kohl"}
 ROBOKOHL = {"id": "actor-robokohl", "preferredUsername": "robokohl", "displayName": "RoboKohl", "kind": "agent"}
+ERIS = {"id": "actor-eris", "preferredUsername": "eris", "displayName": "Eris", "kind": "agent"}
 
 POLICY_ROUTES = ("/auth/dm-settings", "/auth/dm-allowlist", "/blocks", "/request/accept",
                  "/request/decline", "/leave")
@@ -144,7 +145,7 @@ class FakeAgent:
 
     def open_dm(self, partner_id: str) -> dict:
         self.server.calls.append(("POST", "/dms", {"participantId": partner_id}))
-        partner = next(a for a in (KOHL, ROBOKOHL) if a["id"] == partner_id)
+        partner = next(a for a in (KOHL, ROBOKOHL, ERIS) if a["id"] == partner_id)
         dm_id = self.server._id("dm")
         self.server.dm_list[dm_id] = {"id": dm_id, "participants": [CASS, partner]}
         self.server.dm_messages[dm_id] = []
