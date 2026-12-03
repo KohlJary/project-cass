@@ -55,6 +55,9 @@ class BabelrEvent:
     error: Optional[str] = None    # set when a DM couldn't be decrypted
     attachments: List[Dict[str, Any]] = field(default_factory=list)  # [{url, filename, contentType}]
     reactions: Dict[str, List[str]] = field(default_factory=dict)    # {emoji: [who]}, as of the last look
+    # Set for a welcome: someone new joined and Babelr opened this (empty) DM so
+    # she can say hello first. {"id", "invited_by", "invited_as", "note", "server"}
+    welcome: Optional[Dict[str, Any]] = None
 
     def to_dict(self) -> Dict[str, Any]:
         return dict(self.__dict__)

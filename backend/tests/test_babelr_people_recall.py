@@ -371,7 +371,8 @@ class TestInvitedArrival:
 
 class TestWelcomesPolled:
     """Babelr's welcomes (feat/house-welcome), read on the poll: each welcome
-    handled once, never marked done, nothing sent, never opting her in."""
+    handled once, never opting her in. Her hello (test_babelr_welcome_hello.py)
+    is hers to write; the organ itself sends nothing and marks nothing done."""
 
     @pytest.fixture
     def organ(self, tmp_path, babelr, levers):  # noqa: F811
@@ -414,7 +415,8 @@ class TestWelcomesPolled:
         from babelr_organ.state import OrganState
         assert w["id"] in OrganState(organ.config.state_path).data["welcomes_seen"]  # kept across restarts
         assert not [c for c in babelr.calls if "/done" in c[1] or c[1].endswith("/welcome")]
-        assert [s for s in organ.client.sent if s[1] == w["dmId"]] == []  # nothing sent into the welcome DM
+        # They wrote first, in the welcome DM: one turn, answering them (no separate hello).
+        assert len(organ.wakes) == 1 and organ.wakes[0][0][-1].text == "hi, Kohl said you'd be here"
 
     async def test_a_welcome_without_a_label_links_nothing(self, organ, babelr):  # noqa: F811
         label = f"Mom {uuid.uuid4().hex[:6]}"
@@ -423,7 +425,7 @@ class TestWelcomesPolled:
         babelr.welcome(g)
         await organ.poll_once()
         assert find("babelr", g["preferredUsername"], dex) is None
-        assert organ.client.sent == []
+        assert len(organ.wakes) == 1  # her hello, and nothing filed for someone who hasn't spoken
 
     async def test_seeds_are_dropped_when_she_said_no(self, organ, babelr, monkeypatch):  # noqa: F811
         g = guest()
@@ -436,7 +438,8 @@ class TestWelcomesPolled:
         assert "jo.bsky" not in json.dumps(organ.state.data)
 
     async def test_an_error_is_tried_again_next_poll(self, organ, babelr, monkeypatch):  # noqa: F811
-        babelr.welcome(guest(), invited_as="Mom")
+        w = babelr.welcome(guest(), invited_as="Mom")
+        w["newcomerKeyReady"] = False  # no hello yet, so the welcome stays pending
         tries = []
         monkeypatch.setattr(organ, "on_welcome", lambda x: tries.append(x) or {"skipped": "error"})
         await organ.poll_once()

@@ -127,6 +127,7 @@ DM_POLICIES = ("anyone", "friends", "members_of_shared_servers", "nobody")
 BOUNDARY_ACTIONS = (
     "get_settings", "set_dm_policy", "allow", "disallow", "block", "unblock",
     "list_blocks", "list_requests", "accept_request", "decline_request", "leave_dm",
+    "welcome_newcomers", "stop_welcoming",
 )
 
 _ID_RE = re.compile(r"^[A-Za-z0-9-]{1,64}$")
@@ -550,7 +551,7 @@ class BabelrOrgan:
             return []
         # Newcomers first: a handle joins the entry she prepared before their
         # first DM (collected just below) reaches her.
-        await asyncio.to_thread(self._collect_welcomes)
+        hellos = await asyncio.to_thread(self._collect_welcomes)
         events = await asyncio.to_thread(self.collect)
         to_wake: Dict[str, List[BabelrEvent]] = {}
         ambient: List[BabelrEvent] = []
@@ -576,6 +577,10 @@ class BabelrOrgan:
             # event loop: noticing reads her plans from Babelr.
             from world_events import note_babelr
             await asyncio.to_thread(lambda: [note_babelr(e) for e in ambient])
+        # Someone new: say hello, unless they've already written (then that's the turn).
+        for hello in hellos:
+            if hello.place not in to_wake:
+                to_wake[hello.place] = [hello]
         # Someone pressed Retry under a message she didn't answer.
         for event in await asyncio.to_thread(self._collect_retries):
             if event.message_id not in {e.message_id for e in to_wake.get(event.place, [])}:
@@ -645,6 +650,7 @@ class BabelrOrgan:
             # a turn; PASS (or nothing) posts nothing.
             "offered": all(e.message_id in self._offered for e in events),
             "everyone": any(e.message_id in self._everyone for e in events),
+            "welcome": last.welcome,
         }
 
     def _recall(self, event: BabelrEvent, links: Dict[str, str]) -> str:
@@ -666,7 +672,7 @@ class BabelrOrgan:
 
     WELCOMES_KEPT = 500
 
-    def _collect_welcomes(self) -> None:
+    def _collect_welcomes(self) -> List[BabelrEvent]:
         """Pending welcomes (Babelr's GET /welcomes, babelr-agent welcomes()):
         newcomers she welcomes, on the poll's cadence. Each welcome id is
         handled once (state "welcomes_seen"): on_welcome links an invited
@@ -678,14 +684,20 @@ class BabelrOrgan:
         (set_welcoming, PUT /servers/:id/welcome). Not opted in, or an older
         client without welcomes(): nothing happens. The card's seeds and
         facts aren't used; when the newcomer said no (consented false) they're
-        dropped before anything else sees the welcome."""
+        dropped before anything else sees the welcome.
+
+        Returns a hello event per welcome she hasn't been woken for yet, once the
+        newcomer's key is ready (2026-12-03): Babelr's welcome DM starts empty and
+        the hello is hers to write, so the organ wakes her in it once. That's all
+        it does: whether to write is her turn's to decide (PASS marks it done)."""
         if not hasattr(self.client, "welcomes"):
-            return
+            return []
         try:
             pending = self.client.welcomes("pending") or []
         except Exception as e:
             logger.debug(f"[Babelr] welcomes not read: {e}")
-            return
+            return []
+        hellos = self._hellos(pending)
         seen = self.state.data.setdefault("welcomes_seen", [])
         for w in pending:
             if not isinstance(w, dict):
@@ -703,6 +715,37 @@ class BabelrOrgan:
                 continue  # try again next poll
             seen.append(wid)
         del seen[:-self.WELCOMES_KEPT]
+        return hellos
+
+    def _hellos(self, pending: List[Dict[str, Any]]) -> List[BabelrEvent]:
+        """Hello wakes for pending welcomes: once each, when the newcomer can be
+        written to. The inviter's note comes along unless the newcomer said no;
+        the card's seeds and facts never do."""
+        greeted = self.state.data.setdefault("welcomes_greeted", [])
+        out: List[BabelrEvent] = []
+        for w in pending:
+            if not isinstance(w, dict) or not w.get("id") or w["id"] in greeted:
+                continue
+            if not w.get("newcomerKeyReady") or not w.get("dmId"):
+                continue  # not writable yet: next poll
+            newcomer = w.get("newcomer") or {}
+            handle = newcomer.get("preferredUsername")
+            if not handle:
+                continue
+            card = w.get("card") if isinstance(w.get("card"), dict) else {}
+            note = (card.get("note") or "").strip() if w.get("consented") is not False else ""
+            greeted.append(w["id"])
+            out.append(BabelrEvent(
+                kind="dm", place=f"dm:{w['dmId']}", place_label=f"DM with @{handle}",
+                message_id=f"welcome:{w['id']}", author_id=newcomer.get("id", ""),
+                author_name=handle, text="", published=w.get("createdAt") or _now_iso(),
+                dm_id=w["dmId"], partner_id=newcomer.get("id"),
+                welcome={"id": w["id"], "invited_by": (w.get("invitedBy") or {}).get("preferredUsername"),
+                         "invited_as": w.get("invited_as") or w.get("invitedAs"), "note": note[:1500],
+                         "server": (w.get("server") or {}).get("name") or self.config.server_name},
+            ))
+        del greeted[:-self.WELCOMES_KEPT]
+        return out
 
     def on_welcome(self, welcome: Dict[str, Any]) -> Dict[str, str]:
         """Someone registered through a person-bound invite. If the welcome
@@ -760,7 +803,16 @@ class BabelrOrgan:
     def build_prompt(self, events: List[BabelrEvent], context: Dict[str, Any]) -> str:
         """Her turn's message: who said what, where. Their words are quoted as theirs."""
         last = events[-1]
-        if context["is_dm"]:
+        if context.get("welcome"):
+            w = context["welcome"]
+            as_ = f' as "{w["invited_as"]}"' if w.get("invited_as") else ""
+            header = (f"[Babelr: @{last.author_name} just joined {w.get('server')}, invited by "
+                      f"@{w.get('invited_by') or 'someone'}{as_}. You welcome newcomers, so Babelr opened this DM "
+                      "between you, and nothing has been said in it yet. Say hello in your own words if you'd "
+                      "like, or reply with exactly PASS to leave it be.]")
+            if w.get("note"):
+                header += f"\n@{w.get('invited_by') or 'Their inviter'}'s note to the house about them: {w['note']}"
+        elif context["is_dm"]:
             header = f"[Babelr DM from @{last.author_name}]"
         else:
             header = f"[Babelr {last.place_label} in {self.config.server_name} - @{last.author_name} mentioned you]"
@@ -777,6 +829,8 @@ class BabelrOrgan:
             lines.append("Earlier here:")
             lines.extend(f"  {line}" for line in context["recent"])
         for e in events:
+            if e.welcome:
+                continue  # nothing they said: the header says why she's here
             lines.append(f"@{e.author_name}: {words(e)}")
         if context.get("image"):
             lines.append(f"(The picture {context['image']['filename']} is attached to this message: you can see it.)")
@@ -826,9 +880,20 @@ class BabelrOrgan:
             if reply and reply.strip().strip(".").upper() == "PASS":
                 logger.info(f"[Babelr] {last.place_label}: offered a turn, she passed")
                 reply = None
+        if context.get("welcome"):
+            if reply and reply.strip().strip(".").upper() == "PASS":
+                reply = None
+            if not (reply and reply.strip()):
+                # She chose not to write: hers to close (writing would have closed it).
+                logger.info(f"[Babelr] {last.place_label}: she let the welcome be")
+                try:
+                    self.client.welcome_done(last.welcome["id"])
+                except Exception as e:
+                    logger.debug(f"[Babelr] welcome not marked done: {e}")
         if not recorded:
             for event in events:
-                self._record_incoming(event)
+                if not event.welcome:  # nobody said anything yet
+                    self._record_incoming(event)
         if reply and reply.strip():
             result = await asyncio.to_thread(
                 self._send_to_place, last.place, reply.strip(), last.partner_id, not recorded)
@@ -838,7 +903,8 @@ class BabelrOrgan:
                     self._reply_status, last, "failed", f"couldn't post: {result.get('error')}"[:120])
                 self._watch.setdefault(last.place, {})[last.message_id] = last
                 return
-        await asyncio.to_thread(self._keep_people, events, reply)
+        if not all(e.welcome for e in events):  # a hello alone: they haven't said anything to keep
+            await asyncio.to_thread(self._keep_people, events, reply)
         # Answered, or she chose to say nothing: either way, nothing pending.
         await asyncio.to_thread(self._reply_status, last, "done")
         self._watch.get(last.place, {}).pop(last.message_id, None)
@@ -866,8 +932,8 @@ class BabelrOrgan:
         The detail is plaintext on the server even in an encrypted DM, so it's
         an error class, never what anyone said."""
         target = event.dm_id or event.channel_id
-        if not target or not hasattr(self.client, "reply_status"):
-            return
+        if event.welcome or not target or not hasattr(self.client, "reply_status"):
+            return  # a welcome has no message to show a status under
         try:
             self.client.reply_status(target, event.message_id, state, detail)
         except Exception as e:
@@ -1433,6 +1499,14 @@ class BabelrOrgan:
                 result = self.client._req("POST", f"/dms/{dm_id}/request/accept")
             elif action == "decline_request":
                 result = self.client._req("POST", f"/dms/{dm_id}/request/decline")
+            elif action in {"welcome_newcomers", "stop_welcoming"}:
+                if not self._server:
+                    return {"success": False, "error": f"not in {self.config.server_name} yet"}
+                on = action == "welcome_newcomers"
+                if hasattr(self.client, "set_welcoming"):
+                    result = self.client.set_welcoming(self._server["id"], on)
+                else:
+                    result = self.client._req("PUT", f"/servers/{self._server['id']}/welcome", {"welcoming": on})
             else:  # leave_dm
                 result = self.client._req("POST", f"/dms/{dm_id}/leave")
         except Exception as e:

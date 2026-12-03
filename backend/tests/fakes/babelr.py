@@ -43,6 +43,7 @@ class FakeBabelr:
         self.plan_acts: List[tuple] = []
         # message id -> {emoji: [actor ids]}, as Babelr's message reads carry them
         self.reactions: Dict[str, Dict[str, List[str]]] = {}
+        self.welcoming: Dict[str, bool] = {}   # server id -> opted in (set_welcoming)
 
     def _stamp(self) -> str:
         n = next(self._clock)
@@ -115,6 +116,9 @@ class FakeBabelr:
              "invitedAs": invited_as, "card": card, "consented": consented,
              "seedsPending": consented is None}
         self.welcomes.append(w)
+        # Babelr opens the DM between them, empty; the hello is the welcomer's.
+        self.dm_list[w["dmId"]] = {"id": w["dmId"], "participants": [CASS, dict(newcomer)]}
+        self.dm_messages[w["dmId"]] = []
         return w
 
 
@@ -159,6 +163,9 @@ class FakeAgent:
         self.server.dm_messages[dm_id].append(entry)
         self.server.dm_list[dm_id]["lastMessage"] = {"id": entry["id"], "published": entry["published"]}
         self.sent.append(("dm", dm_id, text))
+        for w in getattr(self.server, "welcomes", []):  # writing in the DM marks its welcome done
+            if w["dmId"] == dm_id and w["state"] == "pending":
+                w["state"] = "done"
         return {"message": {"id": entry["id"], "published": entry["published"]}, "author": CASS}
 
     def messages(self, dm_id: str, partner_id: Optional[str] = None) -> List[dict]:
@@ -280,9 +287,14 @@ class WelcomingAgent(FakeAgent):
         return out
 
     def welcome_done(self, welcome_id: str) -> dict:
+        """Only after she passed on saying hello (tests check the organ never does it otherwise)."""
         self.server.calls.append(("POST", f"/welcomes/{welcome_id}/done", None))
-        raise AssertionError("the organ never marks a welcome done")
+        w = next(w for w in self.server.welcomes if w["id"] == welcome_id)
+        w["state"] = "done"
+        return dict(w)
 
     def set_welcoming(self, server_id: str, on: bool = True) -> dict:
+        """Only through her own tool (tests check the organ never calls it on its own)."""
         self.server.calls.append(("PUT", f"/servers/{server_id}/welcome", {"welcoming": on}))
-        raise AssertionError("only she opts herself in")
+        self.server.welcoming[server_id] = on
+        return {"welcoming": on}

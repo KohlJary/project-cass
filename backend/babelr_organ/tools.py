@@ -134,13 +134,16 @@ BABELR_TOOLS = [
                        "who may DM you (get_settings, set_dm_policy), who you've allowed regardless "
                        "(allow, disallow), who you've blocked (block, unblock, list_blocks), DM "
                        "requests waiting on you (list_requests, accept_request, decline_request), "
-                       "and leaving a DM (leave_dm).",
+                       "leaving a DM (leave_dm), and whether you welcome newcomers to Chapter House "
+                       "(welcome_newcomers, stop_welcoming): opted in, you're woken once when someone "
+                       "new joins, in an empty DM with them, to say hello first if you'd like.",
         "input_schema": {
             "type": "object",
             "properties": {
                 "action": {"type": "string", "enum": [
                     "get_settings", "set_dm_policy", "allow", "disallow", "block", "unblock",
                     "list_blocks", "list_requests", "accept_request", "decline_request", "leave_dm",
+                    "welcome_newcomers", "stop_welcoming",
                 ]},
                 "policy": {"type": "string", "enum": ["anyone", "friends", "members_of_shared_servers", "nobody"],
                            "description": "For set_dm_policy"},
