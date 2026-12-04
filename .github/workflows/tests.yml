@@ -20,6 +20,8 @@ jobs:
           cache-dependency-path: backend/requirements-test.txt
       - name: Install test dependencies
         run: pip install -r requirements-test.txt
+      - name: Check the wiring map is current
+        run: python scripts/wiring_map.py --check
       - name: Run fast tests (skips TTS and slow)
         run: pytest -m "not slow and not tts"
 
