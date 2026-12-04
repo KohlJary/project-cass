@@ -147,6 +147,7 @@ export function useWebSocket() {
         user_id: user?.user_id || undefined,
       };
 
+      console.log('[WebSocket] Sending message:', JSON.stringify(message));
       globalWs.send(JSON.stringify(message));
       return true;
     },

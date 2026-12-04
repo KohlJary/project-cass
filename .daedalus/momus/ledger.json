@@ -1,1 +1,19 @@
-[{"claim":"PR #77: one backup system (script+timer+prune+refusal)","source":"PR 77 / e00d78e","verdict":"shown (core), with findings 1-5","date":"2026-10-20","falsifier":"SIGTERM/symlink/empty-data cases","status":"open: cheapest tests in trials/2026-10-20-pr77-one-backup.md"}]
+[
+  {
+    "claim": "PR #77: one backup system (script+timer+prune+refusal)",
+    "source": "PR 77 / e00d78e",
+    "verdict": "shown (core), with findings 1-5",
+    "date": "2026-10-20",
+    "falsifier": "SIGTERM/symlink/empty-data cases",
+    "status": "open: cheapest tests in trials/2026-10-20-pr77-one-backup.md"
+  },
+  {
+    "claim": "chat comparison criteria (phase 7) are measurable and sufficient",
+    "source": "scratchpad/chat_compare_criteria.md",
+    "verdict": "untested",
+    "date": "2026-11-16",
+    "falsifier": "gate 3 cannot fail on chat path; gates 7/10 compare unlike units",
+    "status": "open",
+    "trial": "trials/2026-11-16-chat-compare-criteria.md"
+  }
+]

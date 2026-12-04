@@ -1,0 +1,37 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "daedalus hook session-start"
+          },
+          {
+            "type": "command",
+            "command": "python3 ~/Chapter-House/tools/plans-work brief"
+          },
+          {
+            "type": "command",
+            "command": "timeout 15 python3 ~/Chapter-House/tools/house-inbox brief"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "daedalus hook board"
+          }
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "ask": [
+      "Bash(daedalus board post:*)"
+    ]
+  }
+}

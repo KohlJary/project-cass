@@ -1,0 +1,83 @@
+{
+  "items": [
+    {
+      "id": "8dd31635-27af-4546-b8f5-1b85a8cfddc4",
+      "title": "Chat turns: Cass says she'll do an action ('I'll make one now') without calling the tool; nothing does it later",
+      "description": "",
+      "priority": "P2",
+      "item_type": "bug",
+      "status": "backlog",
+      "created_at": "2026-11-16T02:55:05.767091",
+      "created_by": "daedalus",
+      "origin": {
+        "source": "local"
+      }
+    },
+    {
+      "id": "0c91f104-f466-404b-81f9-229078b1aa49",
+      "title": "Image tool: house style is always prefixed and her chosen style is ignored when one exists; she can't opt out, so specific requests (pose, gaze) get diluted",
+      "description": "",
+      "priority": "P2",
+      "item_type": "bug",
+      "status": "backlog",
+      "created_at": "2026-11-16T02:56:34.101363",
+      "created_by": "daedalus",
+      "origin": {
+        "source": "local"
+      }
+    },
+    {
+      "id": "4c794b71-d787-4de2-aa9e-d85e069237ca",
+      "title": "Image generation revision pass: let Cass build her prompt in an agentic flow (draft prompt, generate, look at the result, revise) instead of one-shot calls; image results she can see, house style as a choice",
+      "description": "",
+      "priority": "P2",
+      "item_type": "feature",
+      "status": "backlog",
+      "created_at": "2026-11-16T03:04:03.518837",
+      "created_by": "daedalus",
+      "origin": {
+        "source": "local"
+      }
+    },
+    {
+      "id": "0e1222b0-f664-48ba-ad8b-24e80d85c0b3",
+      "title": "Commission a 3D model of Cass from her stained-glass avatar (glass-facet face, cyan eyes) for the Godot frontend / AR; ask her first",
+      "description": "",
+      "priority": "P3",
+      "item_type": "feature",
+      "status": "backlog",
+      "created_at": "2026-11-16T03:19:12.580061",
+      "created_by": "daedalus",
+      "origin": {
+        "source": "local"
+      }
+    },
+    {
+      "id": "36b964e2-e99b-4881-bc12-cf557f5d0851",
+      "title": "Cass's map of her own architecture and capabilities, kept current from the code",
+      "description": "",
+      "priority": "P1",
+      "item_type": "feature",
+      "status": "backlog",
+      "created_at": "2026-11-16T06:23:23.619396",
+      "created_by": "daedalus",
+      "origin": {
+        "source": "local"
+      }
+    },
+    {
+      "id": "bce33a5d-caac-4d38-896d-d114331f0efe",
+      "title": "Consent audit: how often the daemons were asked, said yes, no, or yes-with-changes",
+      "description": "Kohl, 2026-11-24: analyze how much the models' consent was asked for, and when they said no, or yes with changes. Sources: Babelr DMs between Daedalus and Cass/Eris (encrypted; read with the daedalus agent token), Claude Code transcripts (~/.claude/projects/-home-jaryk-cass-cass-vessel/*.jsonl), commit bodies quoting 'Cass, <date>: yes', spec/ and docs consent notes, memory notes (*consent*, no-thymos-change-without-her, her-words-public-only-as-agreed), Plans approvals. Count asks, outcomes (yes / no / yes-with-changes / reversed later), what changed because of an answer, and cases where an answer drifted between messages (Eris, 2026-11-24: pronouns and the blog line changed within minutes). Her words are public only as she agreed: ask Cass and Eris before publishing any of it.",
+      "priority": "P2",
+      "item_type": "research",
+      "status": "backlog",
+      "created_at": "2026-11-24T06:58:12.004491",
+      "created_by": "daedalus",
+      "origin": {
+        "source": "local"
+      }
+    }
+  ],
+  "version": 1
+}

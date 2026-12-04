@@ -52,6 +52,11 @@ export function ChatScreen({
   // Track if we've initialized to avoid duplicate loads
   const hasInitialized = useRef(false);
 
+  // Debug: Track conversation ID changes
+  useEffect(() => {
+    console.log(`[ChatScreen] currentConversationId changed to: ${currentConversationId}`);
+  }, [currentConversationId]);
+
   // Get current conversation title
   const currentConversation = conversations.find(c => c.id === currentConversationId);
   const conversationTitle = currentConversation?.title;
@@ -109,6 +114,9 @@ export function ChatScreen({
 
   const handleSend = useCallback(
     (text: string) => {
+      // Debug: Log what conversation ID we're using
+      console.log(`[ChatScreen] handleSend called with conversationId: ${currentConversationId}`);
+
       // Add user message locally
       addMessage({
         role: 'user',
@@ -117,7 +125,8 @@ export function ChatScreen({
       });
 
       // Send via WebSocket with conversation ID
-      sendMessage(text, currentConversationId);
+      const sent = sendMessage(text, currentConversationId);
+      console.log(`[ChatScreen] sendMessage result: ${sent}`);
     },
     [sendMessage, addMessage, currentConversationId]
   );

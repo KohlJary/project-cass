@@ -197,3 +197,6 @@ embodiment/.env
 coverage.json
 .coverage
 backend/test-results/
+
+# Daedalus: dreams stay local; `daedalus dream keep` copies one to docs/dreams/ (edict 0013)
+/.daedalus/dreams/
