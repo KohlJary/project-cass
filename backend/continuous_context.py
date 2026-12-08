@@ -70,6 +70,7 @@ PERSON_MEMORY_TYPES = ("user_observation", "user_profile", "per_user_journal")
 # where it costs something, not computed). Ablation switches for benchmarks.
 SECTION_LEVERS = {
     "thymos": "prompt_thymos",
+    "global_state": "prompt_global_state",
     "relational_context": "prompt_relational",
     "to_raise": "prompt_relational",
     "threads": "prompt_threads",

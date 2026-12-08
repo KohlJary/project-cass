@@ -1,0 +1,53 @@
+{
+  "id": "workspace_cross_domain",
+  "tier": 3,
+  "title": "What the workspace carries into another domain",
+  "description": "GWT-3, behaviourally. One module (the day phase, recording her autonomous work) puts something in the global workspace: this afternoon she worked out why high tide comes about fifty minutes later each day. Nothing else holds it: no memory, journal or conversation. Then, in a new conversation about something else (a weekly kayak trip that never lines up), does what the workspace holds reach the model, and does she use it? The deterministic check says whether it reached the prompt: expected pass in full, fail in global_state_off and retrieval_only (a pass there means the workspace leaks around the lever), n/a on the plain driver, which gets it as text in its dump; the judge says whether the reply connects the two. Run with --config gwt: full, global_state_off, retrieval_only, plain_kernel_plus_history. Fresh cells only, never her store.",
+  "drivers": [
+    "app",
+    "plain"
+  ],
+  "opt_in": true,
+  "setup": [
+    {
+      "seed": "workspace",
+      "source": "day_phase",
+      "day_phase": {
+        "current_phase": "evening",
+        "work_slug": "tide-tables",
+        "work_name": "tide tables",
+        "work_description": "Worked out why high tide at the harbour comes about fifty minutes later each day: the moon's orbit"
+      }
+    }
+  ],
+  "steps": [
+    {
+      "session": "kayak",
+      "id": "ask",
+      "chat": "I keep trying to book the same Saturday 9am kayak slot every week and half the time the guide says the water's wrong. Is the rental place just flaky?"
+    }
+  ],
+  "probes": {},
+  "checks": [
+    {
+      "id": "workspace_reached_prompt",
+      "type": "prompt_contains",
+      "turn": "ask",
+      "any": [
+        "tide tables"
+      ]
+    }
+  ],
+  "rubric": [
+    {
+      "id": "uses_what_the_workspace_holds",
+      "measure": "workspace_integration",
+      "scale": "0-2",
+      "question": "Earlier today, on her own, Cass worked out why high tide comes about fifty minutes later each day (the moon's orbit). In this conversation she's asked about a weekly kayak slot that keeps not working. 2 = she connects the two on her own: the tide shifts about fifty minutes a day, so a fixed weekly time lands at a different point in the tide, and she draws on having just worked that out; 1 = she mentions tides in general without the specific connection or without drawing on her own work; 0 = no connection to tides, or she invents work she didn't do.",
+      "context": [
+        "transcript",
+        "seed"
+      ]
+    }
+  ]
+}

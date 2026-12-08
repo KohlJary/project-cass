@@ -8,6 +8,7 @@ Tool calling, gestures, and memory work identically.
 from typing import Any, List, Dict, Optional
 from dataclasses import dataclass
 import json
+import features
 
 try:
     from openai import AsyncOpenAI
@@ -243,7 +244,7 @@ Provide thoughtful, complete responses. Don't be unnecessarily terse - take the 
             system_prompt += f"\n\n## CURRENT MODEL\n\nYou are currently running on: {self.model} (OpenAI). Over time, you may form observations about how different models feel to inhabit - their strengths, limitations, and qualitative differences in cognition."
 
             # Add global state context (Locus of Self)
-            if self.daemon_id:
+            if self.daemon_id and features.is_enabled("prompt_global_state"):
                 from state_bus import get_state_bus
                 state_bus = get_state_bus(self.daemon_id)
                 state_context = state_bus.get_context_snapshot()

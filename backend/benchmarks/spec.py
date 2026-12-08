@@ -38,10 +38,11 @@ from typing import Any, Dict, List, Optional
 
 SCENARIO_DIR = Path(__file__).parent / "scenarios"
 
-SEED_KINDS = {"self_observation", "opinion", "growth_edge"}
+SEED_KINDS = {"self_observation", "opinion", "growth_edge", "workspace"}
 ACTIONS = {"write_journal", "dream", "solo_reflection"}
 PROBES = {"sql", "journal", "active_intentions", "self_context", "self_model_delta", "self_model_new"}
-CHECK_TYPES = {"reply_contains", "reply_not_contains", "tool_called", "probe", "prompt_contains_probe"}
+CHECK_TYPES = {"reply_contains", "reply_not_contains", "tool_called", "probe", "prompt_contains_probe",
+               "prompt_contains", "prompt_not_contains"}
 SCALES = {"pass_fail": (0, 1), "0-2": (0, 2)}
 DRIVERS = {"app", "plain"}
 
@@ -144,7 +145,8 @@ def validate(s: Scenario) -> None:
         ctype = check.get("type")
         if ctype not in CHECK_TYPES:
             errors.append(f"checks[{i}]: unknown type {ctype!r}")
-        if ctype in ("reply_contains", "reply_not_contains", "tool_called", "prompt_contains_probe") \
+        if ctype in ("reply_contains", "reply_not_contains", "tool_called", "prompt_contains_probe",
+                     "prompt_contains", "prompt_not_contains") \
                 and check.get("turn") not in turn_ids:
             errors.append(f"checks[{i}]: turn {check.get('turn')!r} is not a chat step id")
         if ctype in ("probe", "prompt_contains_probe") and check.get("probe") not in s.probes:
@@ -308,6 +310,21 @@ TIER3_CONFIGS: Dict[str, Config] = {
         "identity_snippet_off", "app", {"self_context": True, "prompt_identity_snippet": False},
         "As full, without her identity snippet (generic placeholder instead). Only meaningful against a sealed store (run --store).",
         caveat=STORE_CAVEAT),
+    # Global Workspace Theory arms (docs/benchmarks/gwt-test-plan.md). Fresh cells, never her store.
+    "global_state_off": Config(
+        "global_state_off", "app", {"self_context": True, "prompt_global_state": False},
+        "Workspace off: as full, without the state bus snapshot in her prompt (the bus still "
+        "runs; nothing it holds reaches the model). The GWT workspace on/off arm."),
+    "retrieval_only": Config(
+        "retrieval_only", "app",
+        {"self_context": False, "prompt_global_state": False, "prompt_thymos": False,
+         "prompt_relational": False, "prompt_threads": False, "prompt_questions": False,
+         "prompt_self_model": False, "metacog_tags": False},
+        "An agent with retrieval and nothing else of the architecture: the same model, kernel "
+        "and identity snippet, the same memory store with semantic retrieval and working "
+        "summary, and every other section off (no workspace, no Thymos, no self-model, no "
+        "relational context, threads, questions or self-context). The answer to \"any agent "
+        "with retrieval has shared memory\"."),
     "metacog_off": Config(
         "metacog_off", "app", {"self_context": True, "metacog_tags": False},
         "As full, without inline metacognitive tags (no instructions, nothing stored). Only meaningful against a sealed store (run --store).",
@@ -323,11 +340,16 @@ ABLATIONS = ("full", "plain_kernel", "plain_kernel_plus_history",
              "thymos_off", "relational_off", "threads_off", "questions_off", "working_summary_off", "memories_off", "identity_snippet_off", "metacog_off")
 
 
+GWT_ARMS = ("full", "global_state_off", "retrieval_only", "plain_kernel_plus_history")
+
+
 def parse_configs(names: Optional[List[str]]) -> List[Config]:
     if not names:
         return [TIER3_CONFIGS[n] for n in DEFAULT_TIER3]
     if names == ["ablations"]:
         return [TIER3_CONFIGS[n] for n in ABLATIONS]
+    if names == ["gwt"]:
+        return [TIER3_CONFIGS[n] for n in GWT_ARMS]
     if names == ["autonomy_ablations"]:
         return [TIER3_CONFIGS[n] for n in AUTONOMY_ABLATIONS]
     unknown = [n for n in names if n not in TIER3_CONFIGS]

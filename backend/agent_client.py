@@ -10,6 +10,7 @@ This replaces the raw API client with the official SDK, giving us:
 - Their "initializer agent" pattern with OUR cognitive architecture
 """
 from model_compat import fit_kwargs, note_thinking, with_thinking
+import features
 
 
 def note_answer(provider, raw, fallback_model, call_site):
@@ -2176,7 +2177,7 @@ class CassAgentClient:
                 system_prompt += f"\n\n## CURRENT MODEL\n\nYou are currently running on: {self.model} (Anthropic Claude). Over time, you may form observations about how different models feel to inhabit - their strengths, limitations, and qualitative differences in cognition."
 
                 # Add global state context (Locus of Self)
-                if self.daemon_id:
+                if self.daemon_id and features.is_enabled("prompt_global_state"):
                     from state_bus import get_state_bus
                     state_bus = get_state_bus(self.daemon_id)
                     state_context = state_bus.get_context_snapshot()
@@ -2851,7 +2852,7 @@ When in doubt, respond with text first. You can always use a tool in a follow-up
             system_prompt += f"\n\n## CURRENT MODEL\n\nYou are currently running on: {self.model} (Local Ollama). Over time, you may form observations about how different models feel to inhabit - their strengths, limitations, and qualitative differences in cognition."
 
             # Add global state context (Locus of Self)
-            if self.daemon_id:
+            if self.daemon_id and features.is_enabled("prompt_global_state"):
                 from state_bus import get_state_bus
                 state_bus = get_state_bus(self.daemon_id)
                 state_context = state_bus.get_context_snapshot()

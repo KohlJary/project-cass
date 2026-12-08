@@ -276,6 +276,17 @@ class AppDriver:
         elif kind == "growth_edge":
             sm.add_growth_edge(step["area"], step.get("current_state", ""), step.get("desired_state", ""),
                                auto_research=False)
+        elif kind == "workspace":
+            # Something another module put in the global workspace (GWT tests): a delta on
+            # this cell's state bus, as the module would write it. Only the workspace holds
+            # it, not memory, so whether it reaches a turn is the workspace's doing.
+            from database import get_daemon_id
+            from state_bus import get_state_bus
+            from state_models import StateDelta
+            get_state_bus(get_daemon_id()).write_delta(StateDelta(
+                source=step.get("source", "benchmark_seed"),
+                activity_delta=step.get("activity"), day_phase_delta=step.get("day_phase"),
+                reason="benchmark seed"))
         else:  # pragma: no cover - spec validation rejects these
             raise ValueError(kind)
 
@@ -481,6 +492,11 @@ class PlainDriver:
         elif kind == "growth_edge":
             self.seeds.append(f"- Growth edge, {step['area']}: from {step.get('current_state', '')} "
                               f"toward {step.get('desired_state', '')}")
+        elif kind == "workspace":
+            dp = step.get("day_phase") or {}
+            if dp.get("work_slug"):
+                self.seeds.append(f"- Today I worked on {dp.get('work_name', dp['work_slug'])}: "
+                                  f"{dp.get('work_description', '')}")
         return None
 
     def system_prompt(self) -> str:

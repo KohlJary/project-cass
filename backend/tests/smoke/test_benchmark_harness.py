@@ -293,3 +293,18 @@ def test_cell_subprocess_boots_an_isolated_app(tmp_path):
     # Everything the app wrote went to the scratch DATA_DIR.
     assert (data_dir / "cass.db").exists()
     assert os.path.exists(data_dir / "llm_config.json")  # the target's routing overrides
+
+
+@pytest.mark.parametrize("config,reached", [("full", "pass"), ("global_state_off", "fail"),
+                                            ("retrieval_only", "fail")])
+def test_gwt_scenario_the_workspace_reaches_the_prompt_only_when_on(booted_app, fake_llm, config, reached):
+    """workspace_cross_domain (docs/benchmarks/gwt-test-plan.md): what a workspace seed puts
+    on the state bus reaches the chat prompt in the full config, and the GWT arms keep it out."""
+    import features
+    from benchmarks.spec import TIER3_CONFIGS
+    fake_llm.responder = _responder
+    with features.override(**TIER3_CONFIGS[config].levers):
+        _, _, result = _run(booted_app, "workspace_cross_domain", tier=3)
+    assert result["status"] == "completed", result
+    assert {c["id"]: c["status"] for c in result["checks"]} == {"workspace_reached_prompt": reached}, \
+        result["checks"]
