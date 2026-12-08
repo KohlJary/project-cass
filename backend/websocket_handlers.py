@@ -14,6 +14,7 @@ This module handles real-time WebSocket communication including:
 from fastapi import WebSocket, WebSocketDisconnect
 from typing import Optional, Dict, Any, List, Callable
 from datetime import datetime
+import features
 import asyncio
 import base64
 import os
@@ -692,7 +693,8 @@ async def websocket_endpoint(websocket: WebSocket, token: Optional[str] = None):
                     ))
 
                     # Read state snapshot for prompt context
-                    global_state_context = state_bus.get_context_snapshot()
+                    global_state_context = (state_bus.get_context_snapshot()
+                                            if features.is_enabled("prompt_global_state") else None)
                     state = state_bus.read_state()
                     current_activity = state.activity.current_activity.value if state.activity else None
                     print(f"[StateBus] Context: {global_state_context}")

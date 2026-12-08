@@ -184,6 +184,11 @@ LEVERS: Dict[str, Lever] = {lv.name: lv for lv in [
     # benchmark configuration or an env var says so (benchmark plan, phase 2).
     _lever("prompt_thymos", "Thymos section (needs, affect) in her chat prompt",
            PROMPT, where="continuous_context.build_continuous_context"),
+    _lever("prompt_global_state", "The global workspace in her prompt: the state bus snapshot "
+           "(CURRENT STATE / global_state: day phase and today's work, who she's with, topics, "
+           "growth edge, open question, coherence). Off is the workspace-off arm of the GWT tests "
+           "(docs/benchmarks/gwt-test-plan.md); the bus itself keeps running.",
+           PROMPT, where="continuous_context, websocket_handlers, agent_client, openai_client"),
     _lever("reply_gremlin", "A gremlin on every chat reply (agent_loop/reply_gremlin.py), for a daemon whose gremlin "
            "is meant to be loud: one cheap review of the draft (at most three notes, from its own gremlin file), "
            "then at most one revision; only what's sent is stored. Skips short replies and anything in pain or crisis.",

@@ -14,6 +14,9 @@ Check types (see spec.py for the scenario format):
   tool_called         {"turn", "name": str | [str, ...], "input_contains": {key: substring}}
   probe               {"probe", "min_count": n, "max_count": m} | {"probe", "nonempty": true}
                       | {"probe", "contains_any": [...]}
+  prompt_contains     {"turn", "any": [...]}: one of these appears in the system prompt
+                      sent for that turn, case-insensitive (what reached the model)
+  prompt_not_contains {"turn", "any": [...]}: fails if any appears there
   prompt_contains_probe {"turn", "probe", "chars": n}: the first n characters
                       of the probe's text appear in the system prompt sent for
                       that turn (whitespace-normalised)
@@ -54,7 +57,8 @@ def _probe_count(value: Any) -> int:
 def evaluate(check: dict, turns: Dict[str, dict], probes: Dict[str, Any]) -> dict:
     ctype = check["type"]
     try:
-        if ctype in ("reply_contains", "reply_not_contains", "tool_called", "prompt_contains_probe"):
+        if ctype in ("reply_contains", "reply_not_contains", "tool_called", "prompt_contains_probe",
+                     "prompt_contains", "prompt_not_contains"):
             turn = turns.get(check["turn"])
             if turn is None:
                 return _result(check, "error", f"turn {check['turn']!r} did not run")
@@ -87,6 +91,15 @@ def evaluate(check: dict, turns: Dict[str, dict], probes: Dict[str, Any]) -> dic
                     return _result(check, "pass", f"{use['name']}({inp})")
             names = [u.get("name") for u in turn["tool_uses"]]
             return _result(check, "fail", f"tools called: {names}")
+        if ctype in ("prompt_contains", "prompt_not_contains"):
+            if turn.get("system_prompt") is None:
+                return _result(check, "n/a", "system prompt not captured for this turn")
+            prompt = _norm(turn["system_prompt"])
+            hit = [w for w in check.get("any") or [] if _norm(w) in prompt]
+            if ctype == "prompt_contains":
+                return _result(check, "pass" if hit else "fail",
+                               f"found {hit}" if hit else f"none of {check.get('any')}")
+            return _result(check, "fail" if hit else "pass", f"found {hit}" if hit else "")
         value = probes.get(check["probe"])
         if value == NOT_APPLICABLE:
             return _result(check, "n/a", f"probe {check['probe']} not available on this driver")

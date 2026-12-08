@@ -271,6 +271,11 @@ LEVER_COVERAGE = {
         "tests": [],
         "note": "Prompt switch (on by default, profiles leave it alone); smoke chat turns run with it on. Fast-suite: tests/test_prompt_levers.py.",
     },
+    "prompt_global_state": {
+        "depth": "runs",
+        "tests": ["tests/smoke/test_benchmark_harness.py::test_gwt_scenario_the_workspace_reaches_the_prompt_only_when_on"],
+        "note": "Prompt switch (on by default, profiles leave it alone): the state bus snapshot in her prompt. The smoke test runs a chat turn on the fake LLM with it on and off. Fast-suite: tests/test_gwt_indicators.py.",
+    },
     "reply_gremlin": {
         "depth": "none",
         "tests": [],
