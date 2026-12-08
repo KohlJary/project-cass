@@ -10,7 +10,7 @@ Every event also reaches the `*` listener in main_sdk. *Named by* is a module th
 
 | Event | Sent by | Heard by | Named by |
 |---|---|---|---|
-| `*` | — | main_sdk | agent_client, agent_loop.workspace, babelr_organ.people, code_search, context_helpers, daedalus_bridge, daemon_export, discord_bot.context, dreaming.integration, dreaming.seed_selection, grimoire.lexer, grimoire.runtime, handlers.activity, handlers.documents, handlers.goals, handlers.graph_queries, handlers.journals, handlers.lineage, handlers.markers, handlers.research, handlers.self_model, handlers.solo_reflection, handlers.symbols, handlers.user_model, handlers.world_observation, homepage, house_wiki, integrations.wonderland_bridge, interviews.analysis, janet.agent, lineage.parser, listening, long_term_planning_turn, panel, pattern_aggregation, peopledex, person_lookup, reach_out, refactor_scout.config, refactor_scout.daedalus, refactor_scout.extractor, route_guard, routes.admin.daily_activity, routes.export, routes.git, scheduler.core, scripts.extract_frontend_endpoints, scripts.seed_symbols_from_dreams, scripts.wonderland_bridge, self_context, self_model_graph, session.tools, spikes.agentic_loop.common, spikes.agentic_loop.own_loop, state_bus, wiki.resynthesis, wonderland.commands, wonderland.models, wonderland.mythology, wonderland.presence, wonderland.sensory, wonderland.server, wonderland.session_controller, workshop |
+| `*` | — | main_sdk | — |
 | `affect.high` | thymos.shadow_runner | goal_orchestrator | — |
 | `attachment.deleted` | attachments | — | — |
 | `attachment.uploaded` | attachments | — | — |

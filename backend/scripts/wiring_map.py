@@ -76,6 +76,8 @@ def source_files(root: Path, suffix: str):
     if paths is None:
         paths = list(root.rglob(f"*{suffix}"))
     for p in sorted(paths):
+        if p.resolve() == Path(__file__).resolve():
+            continue  # its own patterns aren't wiring, and tracked-or-not would change the map
         if p.is_file() and not any(part in SKIP_DIRS for part in p.relative_to(root).parts[:-1]):
             yield p
 
@@ -289,7 +291,8 @@ def build(root: Path) -> dict:
     # (Thymos turning events into needs), a filter, a dashboard. Weaker than a subscribe,
     # but it's how a "*" listener tells events apart, so it's shown.
     for ev, v in m["events"].items():
-        v["mentioned_by"] = m["strings"].get(ev, set()) - v["emitted_by"] - v["heard_by"]
+        named = m["strings"].get(ev, set()) if ev != "*" else set()
+        v["mentioned_by"] = named - v["emitted_by"] - v["heard_by"]
     return normalize(m)
 
 
