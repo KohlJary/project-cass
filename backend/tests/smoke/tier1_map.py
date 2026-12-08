@@ -205,7 +205,8 @@ LEVER_COVERAGE = {
                   "tests/smoke/test_babelr_wake.py::test_her_thinking_never_reaches_babelr_and_a_thinking_only_reply_is_retried",
                   "tests/smoke/test_babelr_wake.py::test_an_empty_dm_reply_is_retried_without_offering_pass",
                   "tests/smoke/test_babelr_wake.py::test_babelr_final",
-                  "tests/smoke/test_babelr_wake.py::test_a_guest_she_knows_is_in_front_of_her_and_not_stored_as_their_words"],
+                  "tests/smoke/test_babelr_wake.py::test_a_guest_she_knows_is_in_front_of_her_and_not_stored_as_their_words",
+                  "tests/smoke/test_babelr_wake.py::test_what_she_settled_elsewhere_reaches_a_linked_dm"],
         "note": "One poll cycle and the wake callback run against a fake Babelr server; the poll loop and the real babelr-agent client are not started. Fast-suite: tests/test_babelr_organ.py.",
     },
     "home_assistant": {
@@ -269,6 +270,11 @@ LEVER_COVERAGE = {
         "depth": "none",
         "tests": [],
         "note": "Prompt switch (on by default, profiles leave it alone); smoke chat turns run with it on. Fast-suite: tests/test_prompt_levers.py.",
+    },
+    "prompt_global_state": {
+        "depth": "runs",
+        "tests": ["tests/smoke/test_benchmark_harness.py::test_gwt_scenario_the_workspace_reaches_the_prompt_only_when_on"],
+        "note": "Prompt switch (on by default, profiles leave it alone): the state bus snapshot in her prompt. The smoke test runs a chat turn on the fake LLM with it on and off. Fast-suite: tests/test_gwt_indicators.py.",
     },
     "reply_gremlin": {
         "depth": "none",
