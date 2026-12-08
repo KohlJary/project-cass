@@ -803,6 +803,9 @@
   }
  },
  "state_writes": {
+  "activity.*": [
+   "benchmarks.drivers"
+  ],
   "activity.active_session_id": [
    "agent_loop.felt",
    "session_runner"
@@ -823,6 +826,9 @@
   ],
   "coherence.local_coherence": [
    "session_runner"
+  ],
+  "day_phase.*": [
+   "benchmarks.drivers"
   ],
   "day_phase.current_phase": [
    "scheduling.day_phase",
@@ -1993,6 +1999,14 @@
    "where": "agent_loop/felt.py:73"
   },
   {
+   "what": "StateDelta(activity_delta=...) built elsewhere",
+   "where": "benchmarks/drivers.py:286"
+  },
+  {
+   "what": "StateDelta(day_phase_delta=...) built elsewhere",
+   "where": "benchmarks/drivers.py:286"
+  },
+  {
    "what": "emit_event() with a computed event name",
    "where": "coherence_monitor.py:544"
   },
@@ -2014,7 +2028,7 @@
   },
   {
    "what": "StateDelta(emotional_delta=...) built elsewhere",
-   "where": "websocket_handlers.py:437"
+   "where": "websocket_handlers.py:438"
   },
   {
    "what": "_emit_event() with a computed event name",
