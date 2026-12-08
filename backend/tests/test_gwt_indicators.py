@@ -37,8 +37,8 @@ def bus(daemon_id):
 
 
 def _hold_identity(bus, **fields):
-    """Put identity fields (growth edges, open questions) in the held state, as the
-    self-model sync does."""
+    """Put identity fields (growth edges, open questions) straight into the held state.
+    No running module was found that writes these into the bus, so this injects them."""
     from datetime import datetime
     state = bus.read_state()
     for k, v in fields.items():
@@ -101,7 +101,7 @@ def test_gwt1_contributions_from_different_modules_coexist_and_are_attributed(bu
 
 # --- GWT-3: what one module puts in is available to all, including the language model ---
 
-def test_gwt3_one_modules_write_reaches_the_prompt(bus):
+def test_gwt3_one_modules_write_reaches_the_snapshot(bus):
     bus.write_delta(StateDelta(source="session_runner", activity_delta={
         "current_activity": "research", "current_topics": ["tidal locking"]}))
     snapshot = bus.get_context_snapshot()
@@ -197,7 +197,8 @@ def test_gwt4_a_need_in_the_workspace_redirects_the_goal_system(bus, daemon_id, 
     assert spawned == ["need", "affect"]
 
 
-def test_gwt4_thymos_puts_a_depleted_need_on_the_bus():
-    """The other half of the loop above: Thymos is where need.depleted comes from."""
+def test_gwt4_thymos_names_a_depleted_need():
+    """The other half of the loop above, weakly: Thymos's source names need.depleted (it
+    emits it from the tick, shadow_runner._check_and_emit_need_events). Not an emit test."""
     emitters = _modules_that(lambda n: isinstance(n, ast.Constant) and n.value == "need.depleted")
     assert "thymos/shadow_runner.py" in emitters
