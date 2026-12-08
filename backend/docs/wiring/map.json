@@ -1,0 +1,2062 @@
+{
+ "data_dirs": {
+  ".secrets": [
+   "secret_store"
+  ],
+  ".write_test": [
+   "startup"
+  ],
+  "art_study": [
+   "art_study.wikiart"
+  ],
+  "attachments": [
+   "attachments"
+  ],
+  "cass": [
+   "daemon_export",
+   "scripts.migrate_to_graph",
+   "scripts.migrate_to_sqlite",
+   "self_model",
+   "self_model_graph",
+   "wiki.bootstrap"
+  ],
+  "cass.db": [
+   "benchmarks.runner",
+   "benchmarks.store",
+   "database.connection",
+   "scripts.attention_report",
+   "scripts.backup",
+   "scripts.migrate_auth_json",
+   "scripts.migrate_legacy_users_to_peopledex",
+   "scripts.move_article_observations",
+   "scripts.move_article_questions",
+   "scripts.move_article_self_model"
+  ],
+  "chroma": [
+   "config",
+   "pattern_aggregation",
+   "scripts.move_article_observations"
+  ],
+  "cognitive_snapshots.json": [
+   "scripts.migrate_to_sqlite"
+  ],
+  "compositions.json": [
+   "music.music_client"
+  ],
+  "config.json": [
+   "refactor_scout.database"
+  ],
+  "conversations": [
+   "handlers.self_model",
+   "scripts.migrate_to_graph",
+   "scripts.migrate_to_sqlite"
+  ],
+  "creative_output": [
+   "room"
+  ],
+  "daedalus_access.jsonl": [
+   "routes.admin.auth"
+  ],
+  "daedalus_chat_state.json": [
+   "scripts.cass_chat"
+  ],
+  "daedalus_credentials.json": [
+   "scripts.cass_chat",
+   "scripts.daedalus_auth"
+  ],
+  "daemons.json": [
+   "wonderland.world"
+  ],
+  "developmental_milestones.json": [
+   "scripts.migrate_to_sqlite"
+  ],
+  "dreams": [
+   "scripts.migrate_to_sqlite"
+  ],
+  "files.json": [
+   "refactor_scout.database"
+  ],
+  "github": [
+   "migrations"
+  ],
+  "interviews": [
+   "interviews.analysis",
+   "interviews.protocols",
+   "interviews.storage",
+   "main_sdk"
+  ],
+  "llm_bench": [
+   "llm_bench.models"
+  ],
+  "llm_recordings": [
+   "benchmarks.runner"
+  ],
+  "music": [
+   "main_sdk",
+   "music.music_client"
+  ],
+  "patterns.json": [
+   "home_intelligence"
+  ],
+  "phase_queues.json": [
+   "main_sdk"
+  ],
+  "projects": [
+   "scripts.migrate_to_sqlite"
+  ],
+  "reach_out": [
+   "reach_out"
+  ],
+  "research_history.json": [
+   "scripts.migrate_to_sqlite"
+  ],
+  "research_queue.json": [
+   "scripts.migrate_to_sqlite"
+  ],
+  "rhythm": [
+   "scripts.migrate_to_sqlite"
+  ],
+  "roadmap": [
+   "roadmap",
+   "scripts.migrate_to_sqlite"
+  ],
+  "rooms.json": [
+   "wonderland.world"
+  ],
+  "scout": [
+   "refactor_scout.config",
+   "refactor_scout.database"
+  ],
+  "self_observations.json": [
+   "scripts.migrate_to_sqlite"
+  ],
+  "self_profile.yaml": [
+   "scripts.migrate_to_sqlite"
+  ],
+  "session_logs": [
+   "scheduling.day_recap",
+   "session.generic_runner"
+  ],
+  "snapshots.json": [
+   "refactor_scout.database"
+  ],
+  "solo_reflections": [
+   "scripts.migrate_to_graph",
+   "scripts.migrate_to_sqlite"
+  ],
+  "testing": [
+   "handlers.research",
+   "main_sdk",
+   "wiki.dashboard_builder"
+  ],
+  "thinking_log.jsonl": [
+   "model_compat"
+  ],
+  "usage": [
+   "migrations"
+  ],
+  "users": [
+   "scripts.daedalus_auth",
+   "scripts.migrate_auth_json",
+   "scripts.migrate_legacy_users_to_peopledex",
+   "scripts.migrate_to_graph",
+   "scripts.migrate_to_sqlite",
+   "users",
+   "wiki.bootstrap"
+  ],
+  "wiki": [
+   "main_sdk",
+   "migrations",
+   "research",
+   "routes.wiki",
+   "scheduler.actions.wiki_handlers",
+   "scripts.backfill_research_to_wiki"
+  ],
+  "wonderland": [
+   "wonderland.server"
+  ],
+  "workspace": [
+   "room"
+  ],
+  "world_clock.json": [
+   "wonderland.world_clock"
+  ]
+ },
+ "event_log_readers": [
+  "routes.admin.state",
+  "routes.admin.thymos",
+  "wonderland.integration",
+  "wonderland.world"
+ ],
+ "events": {
+  "*": {
+   "emitted_by": [],
+   "heard_by": [
+    "main_sdk"
+   ],
+   "mentioned_by": []
+  },
+  "affect.high": {
+   "emitted_by": [
+    "thymos.shadow_runner"
+   ],
+   "heard_by": [
+    "goal_orchestrator"
+   ],
+   "mentioned_by": []
+  },
+  "attachment.deleted": {
+   "emitted_by": [
+    "attachments"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "attachment.uploaded": {
+   "emitted_by": [
+    "attachments"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "calendar.event_created": {
+   "emitted_by": [
+    "calendar_manager"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "calendar.event_deleted": {
+   "emitted_by": [
+    "calendar_manager"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "calendar.event_updated": {
+   "emitted_by": [
+    "calendar_manager"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "calendar.reminder_completed": {
+   "emitted_by": [
+    "calendar_manager"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "calendar.reminder_created": {
+   "emitted_by": [
+    "calendar_manager"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "chat_started": {
+   "emitted_by": [
+    "websocket_handlers"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "conversation.created": {
+   "emitted_by": [
+    "conversations"
+   ],
+   "heard_by": [
+    "activity_dashboard"
+   ],
+   "mentioned_by": []
+  },
+  "conversation.deleted": {
+   "emitted_by": [
+    "conversations"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "conversation.message_added": {
+   "emitted_by": [
+    "conversations"
+   ],
+   "heard_by": [
+    "activity_dashboard",
+    "main_sdk"
+   ],
+   "mentioned_by": [
+    "thymos/thymos_config.json"
+   ]
+  },
+  "conversation.project_assigned": {
+   "emitted_by": [
+    "conversations"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "conversation.renamed": {
+   "emitted_by": [
+    "conversations"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "conversation.summary_updated": {
+   "emitted_by": [
+    "conversations"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "conversation.user_assigned": {
+   "emitted_by": [
+    "conversations"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "day.planned": {
+   "emitted_by": [
+    "scheduling.autonomous_scheduler"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "day_phase.changed": {
+   "emitted_by": [
+    "scheduling.day_phase"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "development.request.claimed": {
+   "emitted_by": [
+    "development_requests"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "development.request.completed": {
+   "emitted_by": [
+    "development_requests"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "development.request.created": {
+   "emitted_by": [
+    "development_requests"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "development.request.status_changed": {
+   "emitted_by": [
+    "development_requests"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "discord.perception": {
+   "emitted_by": [
+    "discord_bot.bot"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "email.inbox_checked": {
+   "emitted_by": [
+    "scheduler.actions.email_handlers"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "email.received": {
+   "emitted_by": [
+    "email_organ"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "email.sent": {
+   "emitted_by": [
+    "email_organ"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "goal.abandoned": {
+   "emitted_by": [
+    "unified_goals"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "goal.approved": {
+   "emitted_by": [
+    "unified_goals"
+   ],
+   "heard_by": [
+    "goal_orchestrator"
+   ],
+   "mentioned_by": []
+  },
+  "goal.completed": {
+   "emitted_by": [
+    "unified_goals"
+   ],
+   "heard_by": [
+    "goal_orchestrator"
+   ],
+   "mentioned_by": []
+  },
+  "goal.created": {
+   "emitted_by": [
+    "unified_goals"
+   ],
+   "heard_by": [
+    "goal_orchestrator"
+   ],
+   "mentioned_by": []
+  },
+  "goal.plan_created": {
+   "emitted_by": [
+    "goal_planner"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "goal.question_created": {
+   "emitted_by": [],
+   "heard_by": [
+    "activity_dashboard",
+    "coherence_monitor"
+   ],
+   "mentioned_by": []
+  },
+  "goal.question_updated": {
+   "emitted_by": [],
+   "heard_by": [
+    "activity_dashboard",
+    "coherence_monitor"
+   ],
+   "mentioned_by": []
+  },
+  "goal.synthesis_created": {
+   "emitted_by": [],
+   "heard_by": [
+    "activity_dashboard",
+    "coherence_monitor"
+   ],
+   "mentioned_by": []
+  },
+  "goal.synthesis_updated": {
+   "emitted_by": [],
+   "heard_by": [
+    "coherence_monitor"
+   ],
+   "mentioned_by": []
+  },
+  "memory.conversation.stored": {
+   "emitted_by": [
+    "memory"
+   ],
+   "heard_by": [
+    "activity_dashboard"
+   ],
+   "mentioned_by": []
+  },
+  "memory.summary_stored": {
+   "emitted_by": [
+    "memory.summaries"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "need.depleted": {
+   "emitted_by": [
+    "thymos.shadow_runner"
+   ],
+   "heard_by": [
+    "goal_orchestrator"
+   ],
+   "mentioned_by": []
+  },
+  "need.urgent": {
+   "emitted_by": [
+    "thymos.shadow_runner"
+   ],
+   "heard_by": [
+    "goal_orchestrator"
+   ],
+   "mentioned_by": []
+  },
+  "outreach.draft_approved": {
+   "emitted_by": [
+    "outreach.manager"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "outreach.draft_created": {
+   "emitted_by": [
+    "outreach.manager"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "outreach.draft_published": {
+   "emitted_by": [
+    "outreach.manager"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "outreach.draft_rejected": {
+   "emitted_by": [
+    "outreach.manager"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "outreach.draft_sent": {
+   "emitted_by": [
+    "outreach.manager"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "outreach.draft_submitted": {
+   "emitted_by": [
+    "outreach.manager"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "outreach.response_recorded": {
+   "emitted_by": [
+    "outreach.manager"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "outreach.revision_requested": {
+   "emitted_by": [
+    "outreach.manager"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "peopledex.attribute_added": {
+   "emitted_by": [
+    "peopledex"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "peopledex.entity_created": {
+   "emitted_by": [
+    "peopledex"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "peopledex.entity_deleted": {
+   "emitted_by": [
+    "peopledex"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "peopledex.relationship_added": {
+   "emitted_by": [
+    "peopledex"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "phase_queue.dispatching": {
+   "emitted_by": [
+    "scheduling.phase_queue"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "phase_queue.startup_dispatch": {
+   "emitted_by": [
+    "scheduling.phase_queue"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "project.created": {
+   "emitted_by": [
+    "projects"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "project.deleted": {
+   "emitted_by": [
+    "projects"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "reach_out.answered": {
+   "emitted_by": [
+    "reach_out"
+   ],
+   "heard_by": [],
+   "mentioned_by": [
+    "thymos/thymos_config.json"
+   ]
+  },
+  "research.note_added": {
+   "emitted_by": [
+    "research"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "research.source_added": {
+   "emitted_by": [
+    "research"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "scheduler.task_completed": {
+   "emitted_by": [
+    "scheduler.core"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "scheduler.task_failed": {
+   "emitted_by": [
+    "scheduler.core"
+   ],
+   "heard_by": [],
+   "mentioned_by": [
+    "thymos/thymos_config.json"
+   ]
+  },
+  "session.completed": {
+   "emitted_by": [
+    "session_runner"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "session.ended": {
+   "emitted_by": [
+    "agent_loop.felt",
+    "session_runner"
+   ],
+   "heard_by": [
+    "activity_dashboard",
+    "coherence_monitor"
+   ],
+   "mentioned_by": [
+    "routes.admin.state",
+    "thymos/thymos_config.json"
+   ]
+  },
+  "session.failed": {
+   "emitted_by": [
+    "agent_loop.felt",
+    "session_runner"
+   ],
+   "heard_by": [],
+   "mentioned_by": [
+    "thymos/thymos_config.json"
+   ]
+  },
+  "session.started": {
+   "emitted_by": [
+    "agent_loop.felt",
+    "session_runner"
+   ],
+   "heard_by": [
+    "activity_dashboard",
+    "coherence_monitor"
+   ],
+   "mentioned_by": [
+    "routes.admin.state",
+    "thymos/thymos_config.json"
+   ]
+  },
+  "state_delta": {
+   "emitted_by": [],
+   "heard_by": [
+    "coherence_monitor"
+   ],
+   "mentioned_by": []
+  },
+  "task.added": {
+   "emitted_by": [
+    "task_manager"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "task.completed": {
+   "emitted_by": [
+    "task_manager"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "task.deleted": {
+   "emitted_by": [
+    "task_manager"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "task.modified": {
+   "emitted_by": [
+    "task_manager"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "user.created": {
+   "emitted_by": [
+    "users"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "user.deleted": {
+   "emitted_by": [
+    "users"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "user.observation_added": {
+   "emitted_by": [
+    "users"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "user.profile_updated": {
+   "emitted_by": [
+    "users"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "wiki.page_created": {
+   "emitted_by": [
+    "wiki.storage"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "wiki.page_deleted": {
+   "emitted_by": [
+    "wiki.storage"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "wiki.page_updated": {
+   "emitted_by": [
+    "wiki.storage"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "wonderland.goal_completed": {
+   "emitted_by": [
+    "wonderland.session_controller"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "wonderland.goal_progress": {
+   "emitted_by": [
+    "wonderland.session_controller"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "work_unit.completed": {
+   "emitted_by": [
+    "scheduling.phase_queue"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  },
+  "work_unit.queued_for_phase": {
+   "emitted_by": [
+    "scheduling.phase_queue"
+   ],
+   "heard_by": [],
+   "mentioned_by": []
+  }
+ },
+ "state_writes": {
+  "activity.active_session_id": [
+   "agent_loop.felt",
+   "session_runner"
+  ],
+  "activity.active_user_id": [
+   "websocket_handlers"
+  ],
+  "activity.contact_started_at": [
+   "websocket_handlers"
+  ],
+  "activity.current_activity": [
+   "agent_loop.felt",
+   "session_runner",
+   "websocket_handlers"
+  ],
+  "coherence.*": [
+   "agent_loop.felt"
+  ],
+  "coherence.local_coherence": [
+   "session_runner"
+  ],
+  "day_phase.current_phase": [
+   "scheduling.day_phase",
+   "scheduling.phase_queue"
+  ],
+  "day_phase.phase_started_at": [
+   "scheduling.day_phase"
+  ],
+  "day_phase.work_description": [
+   "scheduling.phase_queue"
+  ],
+  "day_phase.work_name": [
+   "scheduling.phase_queue"
+  ],
+  "day_phase.work_slug": [
+   "scheduling.phase_queue"
+  ],
+  "day_phase.work_success": [
+   "scheduling.phase_queue"
+  ],
+  "emotional.*": [
+   "agent_loop.felt",
+   "session_runner",
+   "websocket_handlers"
+  ],
+  "emotional.curiosity": [
+   "agent_loop.felt",
+   "session_runner"
+  ],
+  "emotional.generativity": [
+   "agent_loop.felt",
+   "session_runner"
+  ]
+ },
+ "tables": {
+  "adopted_elements": {
+   "read_by": [
+    "art_study.persistence"
+   ],
+   "written_by": [
+    "art_study.persistence"
+   ]
+  },
+  "artist_syntheses": {
+   "read_by": [
+    "art_study.persistence"
+   ],
+   "written_by": [
+    "art_study.persistence"
+   ]
+  },
+  "artists": {
+   "read_by": [
+    "art_study.persistence",
+    "scripts.migrate_images"
+   ],
+   "written_by": [
+    "art_study.persistence"
+   ]
+  },
+  "artwork_studies": {
+   "read_by": [
+    "art_study.persistence"
+   ],
+   "written_by": [
+    "art_study.persistence"
+   ]
+  },
+  "artworks": {
+   "read_by": [
+    "art_study.persistence"
+   ],
+   "written_by": [
+    "art_study.persistence"
+   ]
+  },
+  "attachments": {
+   "read_by": [
+    "database.attachments_db"
+   ],
+   "written_by": [
+    "database.attachments_db"
+   ]
+  },
+  "calendar_events": {
+   "read_by": [
+    "calendar_manager"
+   ],
+   "written_by": [
+    "calendar_manager"
+   ]
+  },
+  "capability_gaps": {
+   "read_by": [
+    "unified_goals"
+   ],
+   "written_by": [
+    "unified_goals"
+   ]
+  },
+  "chain_nodes": {
+   "read_by": [
+    "chain_api"
+   ],
+   "written_by": [
+    "chain_api",
+    "database.node_chain"
+   ]
+  },
+  "cognitive_snapshots": {
+   "read_by": [
+    "self_model",
+    "self_model_snapshot"
+   ],
+   "written_by": [
+    "scripts.migrate_to_sqlite",
+    "self_model",
+    "self_model_snapshot"
+   ]
+  },
+  "consumed_articles": {
+   "read_by": [
+    "agent_client",
+    "graphql_schema",
+    "routes.admin.daily_activity",
+    "scripts.attention_report",
+    "scripts.move_article_observations",
+    "scripts.move_article_questions",
+    "scripts.move_article_self_model",
+    "world.article_consumer",
+    "world.memory_integration",
+    "world.pipeline"
+   ],
+   "written_by": [
+    "scripts.move_article_observations",
+    "scripts.move_article_questions",
+    "scripts.move_article_self_model",
+    "world.article_consumer"
+   ]
+  },
+  "conversation_threads": {
+   "read_by": [
+    "memory.threads",
+    "sources.memory_source"
+   ],
+   "written_by": [
+    "memory.threads"
+   ]
+  },
+  "conversations": {
+   "read_by": [
+    "agent_loop.interrupt",
+    "continuous_context",
+    "conversations",
+    "daemon_export",
+    "discord_bot.conversations",
+    "memory.scope",
+    "memory.threads",
+    "research_integration",
+    "routes.admin.daemons",
+    "routes.admin.daily_activity",
+    "routes.admin.memory",
+    "routes.admin.narrative",
+    "routes.admin.stats",
+    "routes.attachments",
+    "routes.export",
+    "scripts.extract_peopledex",
+    "scripts.memory_diagnostic",
+    "scripts.repair_refused_summaries",
+    "self_context",
+    "sources.conversation_source",
+    "sources.memory_source"
+   ],
+   "written_by": [
+    "conversations",
+    "routes.export",
+    "scripts.migrate_to_sqlite"
+   ]
+  },
+  "creative_processes": {
+   "read_by": [
+    "art_study.persistence",
+    "routes.admin.art_study",
+    "scripts.migrate_images"
+   ],
+   "written_by": [
+    "art_study.persistence"
+   ]
+  },
+  "daemon_identity_snippets": {
+   "read_by": [
+    "chain_api",
+    "daemon_export",
+    "identity_snippets"
+   ],
+   "written_by": [
+    "daemon_export",
+    "identity_snippets"
+   ]
+  },
+  "daemon_profiles": {
+   "read_by": [
+    "daemon_export",
+    "identity_snippets",
+    "routes.admin.self_model",
+    "self_model_profile"
+   ],
+   "written_by": [
+    "daemon_export",
+    "scripts.migrate_to_sqlite",
+    "self_model_profile"
+   ]
+  },
+  "daemons": {
+   "read_by": [
+    "background_tasks",
+    "calendar_manager",
+    "chain_api",
+    "daemon_export",
+    "database.daemon",
+    "database.migrations",
+    "dreaming.dream_runner",
+    "dreaming.integration",
+    "github_metrics",
+    "homepage_turn",
+    "journal_generation",
+    "research",
+    "research_pipeline.runner",
+    "research_scheduler",
+    "research_session",
+    "routes.admin.daemons",
+    "routes.admin.homepage",
+    "scheduler.actions.creative_handlers",
+    "scheduler.actions.journal_handlers",
+    "scheduler.actions.research_handlers",
+    "scheduler.handlers",
+    "scripts.backfill_journals_sqlite",
+    "scripts.migrate_legacy_users_to_peopledex",
+    "scripts.migrate_usermodel_to_peopledex",
+    "scripts.seed_interests_from_self",
+    "scripts.seed_symbols_from_dreams",
+    "self_model",
+    "solo_reflection",
+    "task_manager",
+    "token_tracker",
+    "wiki.research"
+   ],
+   "written_by": [
+    "daemon_export",
+    "database.daemon",
+    "database.migrations",
+    "genesis_dream",
+    "routes.admin.daemons"
+   ]
+  },
+  "development_logs": {
+   "read_by": [
+    "self_model"
+   ],
+   "written_by": [
+    "self_model"
+   ]
+  },
+  "development_requests": {
+   "read_by": [
+    "development_requests"
+   ],
+   "written_by": [
+    "development_requests"
+   ]
+  },
+  "dreams": {
+   "read_by": [
+    "daybook",
+    "dreaming.integration",
+    "homepage",
+    "lately",
+    "reach_out",
+    "routes.admin.daemons",
+    "routes.admin.memory",
+    "scheduler.actions.creative_handlers",
+    "scripts.seed_symbols_from_dreams"
+   ],
+   "written_by": [
+    "dreaming.integration",
+    "scheduler.actions.creative_handlers",
+    "scripts.migrate_to_sqlite"
+   ]
+  },
+  "emails": {
+   "read_by": [
+    "email_organ",
+    "main_sdk"
+   ],
+   "written_by": [
+    "email_organ"
+   ]
+  },
+  "face_enrollments": {
+   "read_by": [
+    "face_identification"
+   ],
+   "written_by": [
+    "face_identification"
+   ]
+  },
+  "feedback": {
+   "read_by": [
+    "routes.admin.stats"
+   ],
+   "written_by": [
+    "routes.admin.stats"
+   ]
+  },
+  "generated_images": {
+   "read_by": [
+    "agent_client",
+    "art_choice",
+    "handlers.image_generation",
+    "homepage",
+    "lately",
+    "main_sdk",
+    "reach_out",
+    "room",
+    "routes.admin.art_study",
+    "scheduler.actions.creative_handlers",
+    "scripts.migrate_images"
+   ],
+   "written_by": [
+    "art_study.creative_session",
+    "art_study.iterative_creation",
+    "handlers.image_generation",
+    "scripts.migrate_images"
+   ]
+  },
+  "generation_recipes": {
+   "read_by": [
+    "image_generation.param_resolver",
+    "image_generation.recipes"
+   ],
+   "written_by": [
+    "image_generation.recipes"
+   ]
+  },
+  "genesis_dreams": {
+   "read_by": [
+    "genesis_dream",
+    "routes.admin.daemons"
+   ],
+   "written_by": [
+    "genesis_dream"
+   ]
+  },
+  "github_metrics": {
+   "read_by": [
+    "github_metrics",
+    "migrations"
+   ],
+   "written_by": [
+    "github_metrics",
+    "migrations"
+   ]
+  },
+  "global_state": {
+   "read_by": [
+    "state_bus"
+   ],
+   "written_by": [
+    "state_bus"
+   ]
+  },
+  "goal_links": {
+   "read_by": [
+    "unified_goals"
+   ],
+   "written_by": [
+    "unified_goals"
+   ]
+  },
+  "goal_stakeholders": {
+   "read_by": [
+    "email_organ",
+    "scheduler.actions.email_handlers",
+    "unified_goals"
+   ],
+   "written_by": [
+    "unified_goals"
+   ]
+  },
+  "grimoire_executions": {
+   "read_by": [
+    "grimoire.agent",
+    "grimoire.persistence",
+    "routes.admin.daily_activity",
+    "scheduler.actions.creative_handlers"
+   ],
+   "written_by": [
+    "grimoire.persistence"
+   ]
+  },
+  "grimoire_spell_state": {
+   "read_by": [
+    "grimoire.persistence"
+   ],
+   "written_by": [
+    "grimoire.persistence"
+   ]
+  },
+  "growth_edges": {
+   "read_by": [
+    "art_choice",
+    "database.migrations",
+    "daybook",
+    "geocass_sync",
+    "homepage",
+    "routes.admin.self_model",
+    "scripts.attention_report",
+    "scripts.memory_diagnostic",
+    "scripts.move_article_self_model",
+    "scripts.seed_interests_from_self",
+    "self_context",
+    "self_model_profile"
+   ],
+   "written_by": [
+    "daemon_export",
+    "database.migrations",
+    "scripts.migrate_to_sqlite",
+    "scripts.move_article_self_model",
+    "self_model",
+    "self_model_profile",
+    "world.integrator"
+   ]
+  },
+  "heartbeat_runs": {
+   "read_by": [
+    "heartbeat.runlog"
+   ],
+   "written_by": [
+    "heartbeat.runlog"
+   ]
+  },
+  "image_artist_notes": {
+   "read_by": [
+    "homepage",
+    "lately",
+    "room"
+   ],
+   "written_by": [
+    "art_choice"
+   ]
+  },
+  "interest_engagements": {
+   "read_by": [
+    "interests",
+    "scripts.move_article_self_model"
+   ],
+   "written_by": [
+    "interests",
+    "scripts.move_article_self_model"
+   ]
+  },
+  "interests": {
+   "read_by": [
+    "interests",
+    "scripts.move_article_self_model",
+    "self_context",
+    "world.relevance"
+   ],
+   "written_by": [
+    "interests",
+    "scripts.move_article_self_model"
+   ]
+  },
+  "journals": {
+   "read_by": [
+    "benchmarks.drivers",
+    "daybook",
+    "homepage",
+    "journal_generation",
+    "lately",
+    "memory.journals",
+    "room",
+    "routes.admin.daemons",
+    "routes.admin.memory",
+    "routes.admin.narrative",
+    "routes.admin.stats",
+    "scripts.seed_interests_from_self",
+    "sources.memory_source"
+   ],
+   "written_by": [
+    "memory.journals"
+   ]
+  },
+  "llm_call_failures": {
+   "read_by": [
+    "token_tracker"
+   ],
+   "written_by": [
+    "token_tracker"
+   ]
+  },
+  "messages": {
+   "read_by": [
+    "agent_loop.container",
+    "agent_loop.interrupt",
+    "benchmarks.chat_compare",
+    "conversations",
+    "daemon_export",
+    "journal_generation",
+    "place_days",
+    "reach_out",
+    "routes.admin.daily_activity",
+    "routes.admin.memory",
+    "routes.admin.narrative",
+    "routes.conversations",
+    "routes.export",
+    "scripts.extract_peopledex",
+    "scripts.memory_diagnostic",
+    "self_context",
+    "sources.conversation_source"
+   ],
+   "written_by": [
+    "conversations",
+    "daemon_export",
+    "routes.export",
+    "scripts.migrate_to_sqlite"
+   ]
+  },
+  "milestones": {
+   "read_by": [
+    "self_model",
+    "self_model_milestones"
+   ],
+   "written_by": [
+    "daemon_export",
+    "scripts.migrate_to_sqlite",
+    "self_model",
+    "self_model_milestones"
+   ]
+  },
+  "node_templates": {
+   "read_by": [
+    "chain_api",
+    "database.node_chain"
+   ],
+   "written_by": [
+    "database.node_chain"
+   ]
+  },
+  "open_questions": {
+   "read_by": [
+    "memory.questions",
+    "scripts.attention_report",
+    "scripts.memory_diagnostic",
+    "scripts.move_article_questions",
+    "scripts.seed_interests_from_self",
+    "self_context",
+    "sources.memory_source",
+    "world.relevance"
+   ],
+   "written_by": [
+    "memory.questions",
+    "scripts.move_article_questions",
+    "world.integrator"
+   ]
+  },
+  "opinions": {
+   "read_by": [
+    "daybook",
+    "geocass_sync",
+    "homepage",
+    "routes.admin.self_model",
+    "scripts.attention_report",
+    "scripts.move_article_self_model",
+    "self_context",
+    "self_model_profile",
+    "world.integrator"
+   ],
+   "written_by": [
+    "daemon_export",
+    "handlers.self_model",
+    "scripts.migrate_to_sqlite",
+    "scripts.move_article_self_model",
+    "self_model_profile",
+    "world.integrator"
+   ]
+  },
+  "outreach_drafts": {
+   "read_by": [
+    "outreach.manager",
+    "outreach.review_queue"
+   ],
+   "written_by": [
+    "outreach.manager",
+    "outreach.review_queue"
+   ]
+  },
+  "peopledex_attributes": {
+   "read_by": [
+    "babelr_organ.people",
+    "email_organ",
+    "peopledex",
+    "scheduler.actions.email_handlers",
+    "social.people",
+    "unified_goals",
+    "world.article_consumer"
+   ],
+   "written_by": [
+    "daemon_export",
+    "peopledex",
+    "scripts.migrate_legacy_users_to_peopledex"
+   ]
+  },
+  "peopledex_entities": {
+   "read_by": [
+    "daemon_export",
+    "memory.scope",
+    "peopledex",
+    "reach_out",
+    "routes.admin.daemons",
+    "scheduler.actions.email_handlers",
+    "scripts.migrate_legacy_users_to_peopledex",
+    "scripts.migrate_usermodel_to_peopledex",
+    "unified_goals"
+   ],
+   "written_by": [
+    "daemon_export",
+    "peopledex",
+    "scripts.migrate_legacy_users_to_peopledex",
+    "scripts.migrate_usermodel_to_peopledex"
+   ]
+  },
+  "peopledex_facts": {
+   "read_by": [
+    "peopledex"
+   ],
+   "written_by": [
+    "peopledex"
+   ]
+  },
+  "peopledex_moments": {
+   "read_by": [
+    "babelr_organ.people",
+    "peopledex",
+    "scripts.migrate_legacy_users_to_peopledex",
+    "scripts.migrate_usermodel_to_peopledex"
+   ],
+   "written_by": [
+    "peopledex",
+    "scripts.migrate_legacy_users_to_peopledex",
+    "scripts.migrate_usermodel_to_peopledex"
+   ]
+  },
+  "peopledex_mutual_shaping": {
+   "read_by": [
+    "peopledex",
+    "scripts.migrate_legacy_users_to_peopledex",
+    "scripts.migrate_usermodel_to_peopledex"
+   ],
+   "written_by": [
+    "peopledex",
+    "scripts.migrate_legacy_users_to_peopledex",
+    "scripts.migrate_usermodel_to_peopledex"
+   ]
+  },
+  "peopledex_observations": {
+   "read_by": [
+    "peopledex",
+    "routes.admin.daemons",
+    "scripts.migrate_legacy_users_to_peopledex",
+    "scripts.migrate_usermodel_to_peopledex"
+   ],
+   "written_by": [
+    "daemon_export",
+    "peopledex",
+    "scripts.migrate_legacy_users_to_peopledex",
+    "scripts.migrate_usermodel_to_peopledex"
+   ]
+  },
+  "peopledex_relationship_meta": {
+   "read_by": [
+    "peopledex",
+    "reach_out",
+    "scripts.migrate_legacy_users_to_peopledex",
+    "scripts.migrate_usermodel_to_peopledex"
+   ],
+   "written_by": [
+    "peopledex",
+    "scripts.migrate_legacy_users_to_peopledex",
+    "scripts.migrate_usermodel_to_peopledex"
+   ]
+  },
+  "peopledex_relationship_patterns": {
+   "read_by": [
+    "peopledex",
+    "scripts.migrate_legacy_users_to_peopledex",
+    "scripts.migrate_usermodel_to_peopledex"
+   ],
+   "written_by": [
+    "peopledex",
+    "scripts.migrate_legacy_users_to_peopledex",
+    "scripts.migrate_usermodel_to_peopledex"
+   ]
+  },
+  "peopledex_relationships": {
+   "read_by": [
+    "peopledex"
+   ],
+   "written_by": [
+    "peopledex"
+   ]
+  },
+  "personal_style": {
+   "read_by": [
+    "art_study.persistence",
+    "routes.admin.art_study"
+   ],
+   "written_by": [
+    "art_study.persistence"
+   ]
+  },
+  "places": {
+   "read_by": [
+    "places"
+   ],
+   "written_by": [
+    "places"
+   ]
+  },
+  "project_documents": {
+   "read_by": [
+    "daemon_export",
+    "projects"
+   ],
+   "written_by": [
+    "daemon_export",
+    "projects",
+    "scripts.migrate_to_sqlite"
+   ]
+  },
+  "project_files": {
+   "read_by": [
+    "daemon_export",
+    "projects"
+   ],
+   "written_by": [
+    "daemon_export",
+    "projects",
+    "scripts.migrate_to_sqlite"
+   ]
+  },
+  "projects": {
+   "read_by": [
+    "daemon_export",
+    "path_policy",
+    "projects"
+   ],
+   "written_by": [
+    "daemon_export",
+    "projects",
+    "scripts.migrate_to_sqlite"
+   ]
+  },
+  "prompt_chains": {
+   "read_by": [
+    "chain_api",
+    "database.node_chain"
+   ],
+   "written_by": [
+    "chain_api",
+    "database.node_chain"
+   ]
+  },
+  "reach_outs": {
+   "read_by": [
+    "reach_out"
+   ],
+   "written_by": [
+    "reach_out"
+   ]
+  },
+  "relational_baselines": {
+   "read_by": [
+    "state_bus"
+   ],
+   "written_by": [
+    "state_bus"
+   ]
+  },
+  "research_focus": {
+   "read_by": [
+    "research_focus",
+    "scripts.attention_report"
+   ],
+   "written_by": [
+    "research_focus"
+   ]
+  },
+  "research_notes": {
+   "read_by": [
+    "daemon_export",
+    "homepage",
+    "research",
+    "scripts.backfill_research_notes",
+    "scripts.backfill_research_to_wiki"
+   ],
+   "written_by": [
+    "daemon_export",
+    "research",
+    "scripts.backfill_research_to_wiki"
+   ]
+  },
+  "research_proposals": {
+   "read_by": [
+    "migrations",
+    "wiki.research"
+   ],
+   "written_by": [
+    "migrations",
+    "wiki.research"
+   ]
+  },
+  "research_schedules": {
+   "read_by": [
+    "research_scheduler"
+   ],
+   "written_by": [
+    "research_scheduler"
+   ]
+  },
+  "research_sessions": {
+   "read_by": [
+    "daemon_export",
+    "research_session"
+   ],
+   "written_by": [
+    "research_session"
+   ]
+  },
+  "research_task_history": {
+   "read_by": [
+    "migrations",
+    "wiki.research"
+   ],
+   "written_by": [
+    "migrations",
+    "scripts.migrate_to_sqlite",
+    "wiki.research"
+   ]
+  },
+  "research_tasks": {
+   "read_by": [
+    "migrations",
+    "wiki.research"
+   ],
+   "written_by": [
+    "migrations",
+    "scripts.migrate_to_sqlite",
+    "wiki.research"
+   ]
+  },
+  "rhythm_phases": {
+   "read_by": [
+    "database.migrations"
+   ],
+   "written_by": [
+    "database.migrations",
+    "scripts.migrate_to_sqlite"
+   ]
+  },
+  "rhythm_records": {
+   "read_by": [],
+   "written_by": [
+    "scripts.migrate_to_sqlite"
+   ]
+  },
+  "roadmap_items": {
+   "read_by": [
+    "roadmap"
+   ],
+   "written_by": [
+    "roadmap",
+    "scripts.migrate_to_sqlite"
+   ]
+  },
+  "roadmap_links": {
+   "read_by": [
+    "daemon_export",
+    "roadmap"
+   ],
+   "written_by": [
+    "daemon_export",
+    "roadmap",
+    "scripts.migrate_to_sqlite"
+   ]
+  },
+  "rss_feeds": {
+   "read_by": [
+    "rss.persistence"
+   ],
+   "written_by": [
+    "rss.persistence"
+   ]
+  },
+  "rss_items": {
+   "read_by": [
+    "rss.persistence"
+   ],
+   "written_by": [
+    "rss.persistence"
+   ]
+  },
+  "schema_version": {
+   "read_by": [
+    "database.migrations"
+   ],
+   "written_by": [
+    "database.migrations"
+   ]
+  },
+  "self_observations": {
+   "read_by": [
+    "art_choice",
+    "daybook",
+    "geocass_sync",
+    "grimoire.agent",
+    "routes.admin.daily_activity",
+    "routes.admin.memory",
+    "scheduler.actions.creative_handlers",
+    "scripts.attention_report",
+    "scripts.memory_diagnostic",
+    "scripts.move_article_observations",
+    "self_model"
+   ],
+   "written_by": [
+    "daemon_export",
+    "scripts.migrate_to_sqlite",
+    "scripts.move_article_observations",
+    "self_model"
+   ]
+  },
+  "solo_reflections": {
+   "read_by": [
+    "lately",
+    "solo_reflection"
+   ],
+   "written_by": [
+    "scripts.migrate_to_sqlite",
+    "solo_reflection"
+   ]
+  },
+  "source_rollups": {
+   "read_by": [
+    "sources.github_source"
+   ],
+   "written_by": [
+    "sources.conversation_source",
+    "sources.github_source",
+    "sources.memory_source",
+    "sources.self_source",
+    "sources.token_source"
+   ]
+  },
+  "state_events": {
+   "read_by": [
+    "routes.admin.state",
+    "state_bus"
+   ],
+   "written_by": [
+    "state_bus"
+   ]
+  },
+  "symbol_appearances": {
+   "read_by": [
+    "scripts.move_article_self_model",
+    "symbols"
+   ],
+   "written_by": [
+    "scripts.move_article_self_model",
+    "symbols"
+   ]
+  },
+  "symbols": {
+   "read_by": [
+    "scheduler.actions.creative_handlers",
+    "scripts.move_article_self_model",
+    "symbols"
+   ],
+   "written_by": [
+    "scripts.move_article_self_model",
+    "symbols"
+   ]
+  },
+  "tasks": {
+   "read_by": [
+    "task_manager"
+   ],
+   "written_by": [
+    "task_manager"
+   ]
+  },
+  "thread_conversation_links": {
+   "read_by": [
+    "memory.threads"
+   ],
+   "written_by": [
+    "memory.threads"
+   ]
+  },
+  "thymos_shadow_log": {
+   "read_by": [
+    "routes.admin.thymos"
+   ],
+   "written_by": [
+    "routes.admin.thymos"
+   ]
+  },
+  "thymos_snapshots": {
+   "read_by": [
+    "routes.admin.daily_activity",
+    "thymos.persistence"
+   ],
+   "written_by": [
+    "thymos.persistence"
+   ]
+  },
+  "thymos_state": {
+   "read_by": [
+    "thymos.persistence"
+   ],
+   "written_by": [
+    "thymos.persistence"
+   ]
+  },
+  "thymos_suggestions": {
+   "read_by": [
+    "thymos.persistence"
+   ],
+   "written_by": [
+    "thymos.persistence"
+   ]
+  },
+  "token_usage_records": {
+   "read_by": [
+    "benchmarks.chat_compare",
+    "benchmarks.drivers",
+    "benchmarks.runner",
+    "migrations",
+    "routes.admin.daily_activity",
+    "token_tracker"
+   ],
+   "written_by": [
+    "migrations",
+    "token_tracker"
+   ]
+  },
+  "unified_goals": {
+   "read_by": [
+    "email_organ",
+    "unified_goals"
+   ],
+   "written_by": [
+    "unified_goals"
+   ]
+  },
+  "user_locations": {
+   "read_by": [
+    "sources.world_state_source"
+   ],
+   "written_by": [
+    "sources.world_state_source"
+   ]
+  },
+  "user_observations": {
+   "read_by": [
+    "database.schema",
+    "routes.admin.daemons",
+    "scripts.migrate_legacy_users_to_peopledex",
+    "scripts.migrate_usermodel_to_peopledex",
+    "user_observations"
+   ],
+   "written_by": [
+    "scripts.migrate_to_sqlite"
+   ]
+  },
+  "users": {
+   "read_by": [
+    "agent_loop.container",
+    "agent_loop.interrupt",
+    "auth",
+    "benchmarks.chat_compare",
+    "daemon_export",
+    "face_identification",
+    "handlers.user_model",
+    "peopledex",
+    "quiet_hours",
+    "reach_out",
+    "route_guard",
+    "routes.admin.auth",
+    "routes.attachments",
+    "routes.export",
+    "scripts.memory_diagnostic",
+    "scripts.migrate_auth_json",
+    "scripts.migrate_legacy_users_to_peopledex",
+    "scripts.migrate_usermodel_to_peopledex",
+    "self_context",
+    "set_password",
+    "state_bus",
+    "users",
+    "voice_identification"
+   ],
+   "written_by": [
+    "auth",
+    "benchmarks.drivers",
+    "daemon_export",
+    "face_identification",
+    "quiet_hours",
+    "routes.admin.auth",
+    "routes.export",
+    "scripts.migrate_auth_json",
+    "scripts.migrate_to_sqlite",
+    "set_password",
+    "users"
+   ]
+  },
+  "voice_enrollment_sessions": {
+   "read_by": [
+    "voice_identification"
+   ],
+   "written_by": [
+    "voice_identification"
+   ]
+  },
+  "voice_enrollments": {
+   "read_by": [
+    "voice_identification"
+   ],
+   "written_by": [
+    "voice_identification"
+   ]
+  },
+  "work_summaries": {
+   "read_by": [
+    "lately",
+    "scheduling.work_summary_store"
+   ],
+   "written_by": [
+    "scheduling.work_summary_store"
+   ]
+  },
+  "world_state_rollups": {
+   "read_by": [
+    "sources.world_state_source"
+   ],
+   "written_by": [
+    "sources.world_state_source"
+   ]
+  }
+ },
+ "unparsed": [],
+ "unresolved": [
+  {
+   "what": "StateDelta(coherence_delta=...) built elsewhere",
+   "where": "agent_loop/felt.py:73"
+  },
+  {
+   "what": "StateDelta(emotional_delta=...) built elsewhere",
+   "where": "agent_loop/felt.py:73"
+  },
+  {
+   "what": "emit_event() with a computed event name",
+   "where": "coherence_monitor.py:544"
+  },
+  {
+   "what": "emit_event() with a computed event name",
+   "where": "grimoire/runtime.py:440"
+  },
+  {
+   "what": "StateDelta(event=...) with a computed event name",
+   "where": "scheduling/day_phase.py:318"
+  },
+  {
+   "what": "StateDelta(emotional_delta=...) built elsewhere",
+   "where": "session_runner.py:410"
+  },
+  {
+   "what": "emit_event() with a computed event name",
+   "where": "state_bus.py:162"
+  },
+  {
+   "what": "StateDelta(emotional_delta=...) built elsewhere",
+   "where": "websocket_handlers.py:437"
+  },
+  {
+   "what": "_emit_event() with a computed event name",
+   "where": "wonderland/world_simulation.py:101"
+  },
+  {
+   "what": "_emit_event() with a computed event name",
+   "where": "wonderland/world_simulation.py:242"
+  },
+  {
+   "what": "_emit_event() with a computed event name",
+   "where": "wonderland/world_simulation.py:263"
+  },
+  {
+   "what": "_emit_event() with a computed event name",
+   "where": "wonderland/world_simulation.py:290"
+  },
+  {
+   "what": "_emit_event() with a computed event name",
+   "where": "wonderland/world_simulation.py:381"
+  },
+  {
+   "what": "_emit_event() with a computed event name",
+   "where": "wonderland/world_simulation.py:443"
+  }
+ ],
+ "workspace_readers": [
+  "agent_client",
+  "art_study.creative_session",
+  "coherence_monitor",
+  "continuous_context",
+  "graphql_schema",
+  "handlers.image_generation",
+  "kohl_blog",
+  "openai_client",
+  "routes.admin.scheduler",
+  "routes.admin.state",
+  "scheduling.autonomous_scheduler",
+  "scheduling.decision_engine",
+  "scheduling.phase_queue",
+  "state_bus",
+  "websocket_handlers",
+  "wonderland.exploration_agent"
+ ]
+}
