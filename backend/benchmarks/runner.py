@@ -162,6 +162,16 @@ def _ledger_from_db(db_path: Path) -> list:
         return []
 
 
+def _dotenv_feature_keys(path: Path = BACKEND_DIR / ".env") -> list:
+    """CASS_FEATURE_* names set in backend/.env (values not read)."""
+    try:
+        lines = path.read_text().splitlines()
+    except OSError:
+        return []
+    return [ln.split("=", 1)[0].strip() for ln in lines
+            if ln.strip().startswith("CASS_FEATURE_") and "=" in ln]
+
+
 class SubprocessExecutor:
     """Runs each cell as `python -m benchmarks cell` with a fresh DATA_DIR."""
 
@@ -181,6 +191,12 @@ class SubprocessExecutor:
             env["OPENAI_API_KEY"] = ""
         env["DATA_DIR"] = str(data_dir)
         env["CASS_PROFILE"] = "test"   # every lever off; the config's levers are set in-process
+        # An explicit CASS_FEATURE_* beats the profile, and config.py's load_dotenv() reads her
+        # live backend/.env into the cell. Found 2026-12-09: her .env turns prompt_self_model_chat
+        # on, so the "full" arm silently got the hook it's compared against. Pin every lever her
+        # .env or this shell sets to off; the config's own levers still win in-process.
+        for key in set(_dotenv_feature_keys()) | {k for k in env if k.startswith("CASS_FEATURE_")}:
+            env[key] = "0"
         env.pop("LLM_CONFIG_PATH", None)  # the cell's llm_config lives in its own DATA_DIR
         env.pop("CASS_STRICT", None)
         return env

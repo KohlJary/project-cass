@@ -616,6 +616,22 @@ def test_local_only_cells_get_blank_cloud_keys(tmp_path, monkeypatch):
     assert ex.env_for(tmp_path / "d")["ANTHROPIC_API_KEY"] == "sk-ant-should-not-leak"
 
 
+def test_cells_dont_inherit_her_live_levers(tmp_path, monkeypatch):
+    """2026-12-09: her .env turned prompt_self_model_chat on, and cells read it,
+    so the "full" arm carried the hook it's compared against."""
+    monkeypatch.setattr(runner, "_dotenv_feature_keys", lambda: ["CASS_FEATURE_PROMPT_SELF_MODEL_CHAT"])
+    monkeypatch.setenv("CASS_FEATURE_HEARTBEAT", "1")
+    env = runner.SubprocessExecutor(tmp_path).env_for(tmp_path / "d")
+    assert env["CASS_FEATURE_PROMPT_SELF_MODEL_CHAT"] == "0"
+    assert env["CASS_FEATURE_HEARTBEAT"] == "0"
+
+
+def test_dotenv_feature_keys_reads_names_only(tmp_path):
+    dotenv = tmp_path / ".env"
+    dotenv.write_text("ANTHROPIC_API_KEY=x\nCASS_FEATURE_PROMPT_SELF_MODEL_CHAT=1\n# CASS_FEATURE_COMMENTED=1\n")
+    assert runner._dotenv_feature_keys(dotenv) == ["CASS_FEATURE_PROMPT_SELF_MODEL_CHAT"]
+
+
 # ---------------------------------------------------------------------------
 # Ablation configs and the stateless comparator (benchmark plan, phase 4)
 # ---------------------------------------------------------------------------
