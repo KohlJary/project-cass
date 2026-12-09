@@ -54,5 +54,5 @@ Paired against `full` (bootstrap, 10,000 resamples; sign test), across all rubri
 - **Not significant, worth watching:** on that item `full_self_model` passed 7 of 10 and
   `full` 9 of 10. That's within the pre-registered margin, and N=10 can't separate them.
 - **These are test cells, not her.** Part A says the hook does what it was built to do. It
-  says nothing about her own store. Part B (a sealed copy of her store, which she has said
-  yes to) hasn't run yet. Its results go to her first.
+  says nothing about her own store. Part B, on a sealed copy of her store, ran the same day:
+  [`results-2026-12-09-self-model-in-chat-partB.md`](results-2026-12-09-self-model-in-chat-partB.md).
