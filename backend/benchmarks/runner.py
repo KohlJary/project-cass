@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Callable, Dict, List, Optional
 
 from .judge import Judge, scale_bounds, score_cell, pass_at
-from .pricing import ALLOWANCE, BudgetExceeded, Estimate, Meter, cost, estimate_cell, ledger_cost
+from .pricing import ALLOWANCE, EXPECTED, BudgetExceeded, Estimate, Meter, cost, estimate_cell, ledger_cost
 from .spec import Config, Scenario, Target, tier2_config
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
@@ -120,7 +120,9 @@ def render_plan(plan: Plan, cap_usd: Optional[float] = None) -> str:
     lines.append(f"Estimate: {e.input_tokens:,} input + {e.output_tokens:,} output tokens over "
                  f"~{e.calls} call(s), ${e.usd:.2f} "
                  f"({', '.join(f'{k} ${v:.2f}' for k, v in e.breakdown.items())})")
-    lines.append("Allowances per step (generous guesses until calibrated): "
+    lines.append("Expected per step (calibrated 2026-12-09 from 7 runs): "
+                 + ", ".join(f"{k} {i:,}/{o:,}" for k, (i, o) in EXPECTED.items()))
+    lines.append("The meter holds back a ceiling before each step: "
                  + ", ".join(f"{k} {i:,}/{o:,}" for k, (i, o) in ALLOWANCE.items()))
     if plan.judge_is_target:
         lines.append(f"WARNING: the judge {plan.judge.label} is also a model under test (criteria draft G4); "

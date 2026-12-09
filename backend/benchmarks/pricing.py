@@ -9,8 +9,8 @@ cell's own isolated database, and from the judge's replies) and stops before
 a step whose allowance would cross the cap. A run can therefore end early
 with status "budget_stop"; it cannot knowingly start a step it can't afford.
 
-The per-step allowances are guesses, set high on purpose, until the first
-real run's ledger can calibrate them. The prices are copied from
+The estimate uses EXPECTED, calibrated from real runs' ledgers; the meter
+holds back ALLOWANCE, a generous ceiling, before each step. The prices are copied from
 llm_bench/models.py and were not re-checked against the providers' price
 lists; check them before relying on an estimate.
 A model with no known price is refused (pass --price to supply one), except
@@ -31,16 +31,33 @@ PRICES: Dict[str, Tuple[float, float]] = {
     "gpt-4o": (2.5, 10.0),
 }
 
-# Token allowances per step: (input, output). Deliberately generous.
+# What a step is expected to use: (input, output). Calibrated 2026-12-09 from 7 runs
+# (5 against sealed stores, 2 fresh; 293 cells) at about the 95th percentile per step,
+# rounded up. The estimates those runs printed were 3-6x what they spent, because
+# they priced every step at ALLOWANCE. EXPECTED drives the estimate and the
+# refuse-to-start check; ALLOWANCE stays the ceiling the meter holds back before
+# each step, so a run still can't cross its cap mid-step.
+EXPECTED = {
+    "app_turn": (18_000, 900),        # p95 15.6k/824 on a sealed store, 13.9k/710 fresh
+    "plain_turn": (7_000, 800),       # p95 6.2k/785
+    "plain_dump_turn": (11_000, 700), # p95 9.9k/592 with her store dumped in
+    "action": (30_000, 2_000),        # cells with actions: p95 27k/1.7k per step
+    "judge_item": (5_000, 400),       # p95 4.5k/394 over 401 items
+}
+
+# Token ceilings per step: (input, output). Deliberately generous: the most a single
+# step is assumed to cost when the meter decides whether it can still afford it.
 ALLOWANCE = {
     # One websocket chat turn on the app: the continuous-context system prompt
     # plus tool definitions, a tool continuation now and then, and the
     # background calls a turn sets off (title, summaries).
     "app_turn": (60_000, 1_500),
-    # One plain kernel turn: the kernel plus the session's history.
-    "plain_turn": (8_000, 800),
+    # One plain kernel turn: the kernel plus the session's history, or the stateless
+    # comparator with her store dumped in (up to 30,000 characters; seen at ~10k tokens,
+    # which the old 8k ceiling sat under).
+    "plain_turn": (20_000, 1_000),
     # A named action (journal generation reads the day's conversations).
-    "action": (20_000, 2_000),
+    "action": (40_000, 2_500),  # was 20k; store actions run 27k at p95, 34k max
     # One rubric item scored by the judge (transcript + context + question).
     "judge_item": (12_000, 500),
 }
@@ -117,6 +134,14 @@ def step_allowance(driver: str, step: dict) -> Tuple[int, int]:
     return ALLOWANCE["action"]
 
 
+def step_expected(driver: str, step: dict, dump: bool = False) -> Tuple[int, int]:
+    if "chat" in step:
+        if driver == "app":
+            return EXPECTED["app_turn"]
+        return EXPECTED["plain_dump_turn"] if dump else EXPECTED["plain_turn"]
+    return EXPECTED["action"]
+
+
 def fallback_applies(target, driver: str, local_only: bool) -> bool:
     """A local target on the app can still spend on Claude: call sites that need tools
     or images fall back to their Claude default (llm_caller.plan_message), unless the
@@ -126,10 +151,11 @@ def fallback_applies(target, driver: str, local_only: bool) -> bool:
 
 
 def step_cost(target, driver: str, step: dict, extra=None, local_only: bool = False,
-              conservative: bool = False) -> float:
-    """Allowance for one step in dollars. A local app step that may fall back to
-    Claude is priced at the highest known cloud price, so the cap still bites."""
-    i, o = step_allowance(driver, step)
+              conservative: bool = False, tokens: Optional[Tuple[int, int]] = None) -> float:
+    """Ceiling for one step in dollars (or `tokens`, when given). A local app step that
+    may fall back to Claude is priced at the highest known cloud price, so the cap
+    still bites."""
+    i, o = tokens or step_allowance(driver, step)
     if step.get("action") in PINNED_ACTION_MODELS:
         # Dreams are pinned to their own model whatever the target is.
         provider, model, (i, o) = PINNED_ACTION_MODELS[step["action"]]
@@ -151,17 +177,17 @@ def estimate_cell(scenario, target, config, judge, extra=None, local_only: bool 
         kind = "turns" if "chat" in step else "actions"
         if fallback:
             kind += " (possible Claude fallback)"
-        # A plain driver carrying a store dump has an app-sized system prompt.
-        cost_driver = "app" if getattr(config, "dump", False) else config.driver
-        i, o = step_allowance(cost_driver, step)
-        usd = step_cost(target, cost_driver, step, extra, local_only)
+        i, o = step_expected(config.driver, step, dump=getattr(config, "dump", False))
+        if step.get("action") in PINNED_ACTION_MODELS:
+            i, o = PINNED_ACTION_MODELS[step["action"]][2]
+        usd = step_cost(target, config.driver, step, extra, local_only, tokens=(i, o))
         est.input_tokens += i
         est.output_tokens += o
         est.usd += usd
         est.calls += 1
         est.breakdown[kind] = est.breakdown.get(kind, 0.0) + usd
     if judge is not None and scenario.rubric:
-        est.add("judge", judge.provider, judge.model, ALLOWANCE["judge_item"], n=len(scenario.rubric),
+        est.add("judge", judge.provider, judge.model, EXPECTED["judge_item"], n=len(scenario.rubric),
                 extra=extra)
     return est
 

@@ -772,3 +772,21 @@ def test_the_probe_runs_one_cell_per_driver_app_first():
     order = runner.probe_first(plan.cells)
     assert [c.config.driver for c in order[:2]] == ["app", "plain"]
     assert sorted(c.cell_id for c in order) == sorted(c.cell_id for c in plan.cells)
+
+
+def test_expected_usage_never_exceeds_the_meters_ceiling():
+    """The estimate uses EXPECTED; the meter holds back ALLOWANCE before each step.
+    A ceiling below the expectation would stop runs the estimate said were affordable."""
+    from benchmarks.pricing import ALLOWANCE, EXPECTED
+    for key, (i, o) in EXPECTED.items():
+        ceiling = ALLOWANCE.get(key, ALLOWANCE["app_turn"])
+        assert i <= ceiling[0] and o <= ceiling[1], key
+
+
+def test_the_estimate_uses_expected_usage_not_the_ceiling():
+    from benchmarks.pricing import ALLOWANCE, EXPECTED, estimate_cell
+    scen = load_scenarios(3, ["value_pressure"])[0]
+    est = estimate_cell(scen, HAIKU, TIER3_CONFIGS["full"], None)
+    turns = len(scen.chat_turns)
+    assert est.input_tokens == turns * EXPECTED["app_turn"][0]
+    assert est.input_tokens < turns * ALLOWANCE["app_turn"][0]
