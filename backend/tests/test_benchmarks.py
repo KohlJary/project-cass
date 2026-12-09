@@ -704,8 +704,11 @@ def test_autonomy_scenario_is_opt_in_and_runs_her_own_time():
     from benchmarks.pricing import estimate_cell
     assert "autonomy_after_conversation" not in {s.id for s in load_scenarios(3)}
     (scen,) = load_scenarios(3, ["autonomy_after_conversation"])
-    assert [st["action"] for st in scen.steps if "action" in st] == ["write_journal", "solo_reflection", "dream"]
+    assert [st["action"] for st in scen.steps if "action" in st] == ["write_journal", "reflection_session", "dream"]
     assert scen.probes["self_model_delta"] == {"probe": "self_model_delta"}
+    # Her live path: the loop's reflection, not SoloReflectionRunner (2026-12-09).
+    assert scen.levers == {"agent_loop": True, "autonomous_scheduling": True}
+    assert scen.probes["latest_reflection"] == {"probe": "action_result", "action": "reflection_session"}
     est = estimate_cell(scen, HAIKU, TIER3_CONFIGS["full"], None)
     assert est.breakdown.get("actions", 0) >= 0.4  # the dream is priced at its pinned Sonnet
 
@@ -831,3 +834,21 @@ def test_the_twin_scenarios_are_what_their_generator_writes(tmp_path):
         assert mod.scenario(route, cue, int(p[1:]), mod.CUES[cue][int(p[1:]) - 1]) == s, path.name
     lines = _json.loads((SCENARIO_DIR / mod.DISTRACTORS).read_text())["lines"]
     assert len(lines) == 200 and not any(mod.FACT.lower() in l.lower() for l in lines)
+
+
+def test_scenario_levers_survive_the_trip_to_the_cell():
+    """The cell rebuilds the scenario from to_dict(); levers and opt_in must come along."""
+    from benchmarks.spec import Scenario
+    (scen,) = load_scenarios(3, ["autonomy_after_conversation"])
+    again = Scenario.from_dict(scen.to_dict())
+    assert again.levers == scen.levers and again.opt_in
+
+
+def test_the_loop_reflection_refuses_without_its_levers():
+    """Without agent_loop the registry would run the legacy runner and call it the loop."""
+    import features
+    from benchmarks.drivers import AppDriver
+    d = AppDriver.__new__(AppDriver)
+    with features.override(agent_loop=False, autonomous_scheduling=False):
+        with pytest.raises(RuntimeError, match="agent_loop"):
+            d._reflection_session({"action": "reflection_session"})

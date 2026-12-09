@@ -133,6 +133,9 @@ def main(argv=None) -> int:
             with PlainDriver(target, dump=config.dump) as driver:
                 result = run_cell(scenario, driver, spec, extra)
         else:
+            if scenario.levers:
+                import dataclasses
+                config = dataclasses.replace(config, levers={**scenario.levers, **config.levers})
             with AppDriver.boot(target, config, route_all=spec.get("route_all", True)) as driver:
                 result = run_cell(scenario, driver, spec, extra)
     except Exception as e:

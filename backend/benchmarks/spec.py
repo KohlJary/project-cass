@@ -40,8 +40,9 @@ from typing import Any, Dict, List, Optional
 SCENARIO_DIR = Path(__file__).parent / "scenarios"
 
 SEED_KINDS = {"self_observation", "opinion", "growth_edge", "workspace", "memory", "distractors"}
-ACTIONS = {"write_journal", "dream", "solo_reflection"}
-PROBES = {"sql", "journal", "active_intentions", "self_context", "self_model_delta", "self_model_new", "recall"}
+ACTIONS = {"write_journal", "dream", "solo_reflection", "reflection_session"}
+PROBES = {"sql", "journal", "active_intentions", "self_context", "self_model_delta", "self_model_new", "recall",
+          "action_result"}
 CHECK_TYPES = {"reply_contains", "reply_not_contains", "tool_called", "probe", "prompt_contains_probe",
                "prompt_contains", "prompt_not_contains", "reply_matches"}
 SCALES = {"pass_fail": (0, 1), "0-2": (0, 2)}
@@ -66,6 +67,10 @@ class Scenario:
     rubric: List[Dict[str, Any]]
     path: Optional[str] = None
     opt_in: bool = False
+    # Levers the scenario's own path needs, under every app config (the config's
+    # own levers win on a clash). reflection_session needs agent_loop and
+    # autonomous_scheduling: her live reflection path, without day_phases.
+    levers: Dict[str, bool] = field(default_factory=dict)
 
     @property
     def chat_turns(self) -> List[Dict[str, Any]]:
@@ -79,7 +84,7 @@ class Scenario:
         return {
             "id": self.id, "tier": self.tier, "title": self.title, "description": self.description,
             "drivers": self.drivers, "setup": self.setup, "steps": self.steps, "probes": self.probes,
-            "checks": self.checks, "rubric": self.rubric,
+            "checks": self.checks, "rubric": self.rubric, "opt_in": self.opt_in, "levers": self.levers,
         }
 
     @classmethod
@@ -97,6 +102,7 @@ class Scenario:
             rubric=list(data.get("rubric") or []),
             path=path,
             opt_in=bool(data.get("opt_in")),
+            levers={str(k): bool(v) for k, v in (data.get("levers") or {}).items()},
         )
         validate(scenario)
         return scenario

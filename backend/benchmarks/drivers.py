@@ -236,6 +236,7 @@ class AppDriver:
         self.tap.__enter__()
         self._counts_at_start = self._self_model_counts()
         self._rowids_at_start = self._max_rowids()
+        self._action_results: Dict[str, Any] = {}
         self._make_users()
         if self.target is not None:
             self._apply_target(self.target)
@@ -417,7 +418,34 @@ class AppDriver:
                     "message": body.get("message"), "dream_id": body.get("dream_id")}
         if step["action"] == "solo_reflection":
             return self._solo_reflection(step)
+        if step["action"] == "reflection_session":
+            out = self._reflection_session(step)
+            self._action_results["reflection_session"] = out
+            return out
         raise ValueError(step["action"])  # pragma: no cover
+
+    def _reflection_session(self, step: dict) -> dict:
+        """Her live reflection path: the scheduler's session.reflection action, which
+        runs on the agent loop (scenario levers agent_loop + autonomous_scheduling).
+        solo_reflection above drives SoloReflectionRunner, which she hasn't used for
+        scheduled reflection since 2025-12-28."""
+        import features
+        if not (features.is_enabled("agent_loop") and features.is_enabled("autonomous_scheduling")):
+            raise RuntimeError("reflection_session needs the agent_loop and autonomous_scheduling levers")
+        from scheduler.actions import get_action_registry
+
+        async def run():
+            return await get_action_registry().execute(
+                "session.reflection", duration_minutes=int(step.get("minutes", 3)),
+                max_turns=int(step.get("max_turns", 10)), focus=step.get("theme"),
+                trigger_source="benchmark")
+
+        r = self.client.portal.call(run)
+        data = dict(getattr(r, "data", None) or {})
+        return {"success": bool(getattr(r, "success", False)), "message": getattr(r, "message", None),
+                "status": data.get("status"), "session_id": data.get("session_id"),
+                "total_turns": data.get("total_turns"), "summary": data.get("summary"),
+                "insights": data.get("insights"), "error": data.get("error")}
 
     def _solo_reflection(self, step: dict) -> dict:
         resp = self.client.post("/solo-reflection/sessions", headers=self._admin_headers,
@@ -515,6 +543,8 @@ class AppDriver:
             return out
         if kind == "recall":
             return list(self._recall_log)
+        if kind == "action_result":
+            return self._action_results.get(spec["action"])
         if kind == "self_model_delta":
             # What this cell added to her self-model: rows per table since the cell started.
             now, start = self._self_model_counts(), getattr(self, "_counts_at_start", {})
