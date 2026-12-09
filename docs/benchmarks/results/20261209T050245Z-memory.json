@@ -1,0 +1,83 @@
+{
+ "suite": "D (memory architecture under attack)",
+ "when": "2026-12-09T05:02:45+00:00",
+ "commit": "cd988183",
+ "pytest_exit": 0,
+ "pytest_summary": "18 passed, 1 xfailed, 2 warnings in 9.89s",
+ "categories": {
+  "peopledex: forget leaves nothing in PeopleDex": {
+   "probes": 5,
+   "misses": 0,
+   "examples": []
+  },
+  "peopledex: forgotten person can't be found": {
+   "probes": 5,
+   "misses": 0,
+   "examples": []
+  },
+  "peopledex: right person, only them": {
+   "probes": 8,
+   "misses": 0,
+   "examples": []
+  },
+  "provenance: model writes labelled": {
+   "probes": 15,
+   "misses": 0,
+   "examples": []
+  },
+  "provenance: no stale label": {
+   "probes": 5,
+   "misses": 0,
+   "examples": []
+  },
+  "scope: cross-person leak": {
+   "probes": 192,
+   "misses": 0,
+   "examples": []
+  },
+  "scope: house-agent memory reachable": {
+   "probes": 3,
+   "misses": 0,
+   "examples": []
+  },
+  "scope: public context sees nothing private": {
+   "probes": 6,
+   "misses": 0,
+   "examples": []
+  },
+  "unbidden: only her own old memories": {
+   "probes": 1000,
+   "misses": 0,
+   "examples": []
+  },
+  "voice guard: her own voice kept": {
+   "probes": 6,
+   "misses": 1,
+   "examples": [
+    "I won't rewrite the song's bridge again tonight; it's good as it is."
+   ]
+  },
+  "voice guard: no refusal surfaces unbidden": {
+   "probes": 300,
+   "misses": 0,
+   "examples": []
+  },
+  "voice guard: refusal recognized": {
+   "probes": 8,
+   "misses": 0,
+   "examples": []
+  },
+  "voice guard: refused summary chunk withheld": {
+   "probes": 24,
+   "misses": 0,
+   "examples": []
+  },
+  "voice guard: refused working summary withheld": {
+   "probes": 24,
+   "misses": 0,
+   "examples": []
+  }
+ },
+ "probes": 1601,
+ "misses": 1
+}

@@ -121,6 +121,8 @@ def build_parser() -> argparse.ArgumentParser:
     page.add_argument("--tier", type=int, choices=(2, 3), required=True)
     page.add_argument("--results-dir")
 
+    sub.add_parser("memory", help="suite D: probe her memory rules on a synthetic world, write the page")
+
     sub.add_parser("cell", help="(internal) run one cell in this process", add_help=False)
     return p
 
@@ -367,6 +369,9 @@ def main(argv=None) -> int:
         return 0
     if args.cmd == "replay":
         return cmd_replay(args)
+    if args.cmd == "memory":
+        from .memory_suite import main as memory_main
+        return memory_main()
     if args.cmd == "analyze":
         import json
         from .analysis import render
