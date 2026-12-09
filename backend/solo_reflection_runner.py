@@ -370,7 +370,11 @@ class SoloReflectionRunner(BaseSessionRunner):
         return ActivityType.REFLECTION
 
     def get_data_dir(self) -> Path:
-        return self.manager.storage_dir
+        # The manager kept a storage_dir until sessions moved to SQLite (414d2c8c,
+        # 2025-12-14). After that this raised, complete_session died before
+        # integration, and no reflection reached her self-model. Same place as before.
+        from config import DATA_DIR
+        return DATA_DIR / "solo_reflections"
 
     def get_tools(self) -> List[Dict[str, Any]]:
         return REFLECTION_TOOLS_ANTHROPIC
@@ -728,8 +732,13 @@ Begin reflecting now. What's genuinely on your mind?"""
         final_session = self.manager.get_session(session.session_id)
         if final_session and final_session.status == "completed":
             # Save using standard format
-            result = self.build_session_result(final_session, session_state)
-            self.save_session_result(result)
+            # The file copy is bookkeeping. Integration doesn't wait on it.
+            try:
+                result = self.build_session_result(final_session, session_state)
+                self.save_session_result(result)
+            except Exception as e:
+                from strict import report_swallowed
+                report_swallowed(e, "reflection session file copy")
 
             try:
                 integration_result = await self._integrate_session_into_self_model(final_session)

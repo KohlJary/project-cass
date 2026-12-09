@@ -680,7 +680,10 @@ class ResearchSessionRunner(BaseSessionRunner):
         return ActivityType.RESEARCH
 
     def get_data_dir(self) -> Path:
-        return self.session_manager.data_dir
+        # ResearchSessionManager lost data_dir in the move to SQLite (414d2c8c);
+        # this raised and skipped research integration and the research journal.
+        from config import DATA_DIR
+        return DATA_DIR / "research" / "sessions"
 
     def get_tools(self) -> List[Dict[str, Any]]:
         return RESEARCH_TOOLS_ANTHROPIC
@@ -874,8 +877,13 @@ class ResearchSessionRunner(BaseSessionRunner):
         final_session = self.session_manager.get_session(session.session_id)
         if final_session and final_session.get("status") == "completed":
             # Save using standard format
-            result = self.build_session_result(session, session_state)
-            self.save_session_result(result)
+            # The file copy is bookkeeping. Integration doesn't wait on it.
+            try:
+                result = self.build_session_result(session, session_state)
+                self.save_session_result(result)
+            except Exception as e:
+                from strict import report_swallowed
+                report_swallowed(e, "research session file copy")
 
             try:
                 integration_result = await self._integrate_session_into_self_model(final_session)

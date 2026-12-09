@@ -337,7 +337,7 @@ class BaseSessionRunner(ABC):
 
         session_file = data_dir / f"session_{result.session_id}.json"
         with open(session_file, 'w') as f:
-            json.dump(result.to_dict(), f, indent=2)
+            json.dump(result.to_dict(), f, indent=2, default=str)  # session dates are datetimes
 
     @classmethod
     def load_session_result(cls, data_dir: Path, session_id: str) -> Optional[SessionResult]:
