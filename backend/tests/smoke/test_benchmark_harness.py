@@ -308,3 +308,26 @@ def test_gwt_scenario_the_workspace_reaches_the_prompt_only_when_on(booted_app, 
     assert result["status"] == "completed", result
     assert {c["id"]: c["status"] for c in result["checks"]} == {"workspace_reached_prompt": reached}, \
         result["checks"]
+
+
+@pytest.mark.parametrize("scenario_id,delivered,in_memory", [
+    ("gwt_twin_M_direct_p01", None, True),
+    ("gwt_twin_N_direct_p01", "fail", False),
+    # Last: the booted app is shared, and the workspace seed stays on its state bus.
+    ("gwt_twin_W_far_p01", "pass", False),
+])
+def test_gwt_twin_seeds_and_recall_capture(booted_app, fake_llm, scenario_id, delivered, in_memory):
+    """The GWT twin (prereg 2026-12-09): the workspace route puts the fact in the prompt;
+    the memory route puts it in the store among the 200 distractors, and recall is captured
+    at the turn with the fact's rank. Smoke embeddings are fake (hash-based), so whether
+    recall *finds* it is checked by a real probe cell, not here."""
+    fake_llm.responder = _responder
+    _, _, result = _run(booted_app, scenario_id, tier=3)
+    assert result["status"] == "completed", result
+    checks = {c["id"]: c["status"] for c in result["checks"]}
+    if delivered:
+        assert checks["delivered"] == delivered, result["checks"]
+    assert checks["recall_captured"] == "pass", result["checks"]
+    (recall,) = result["probes"]["recall"]
+    assert (recall["fact_rank"] is not None) is in_memory   # the fact is in her store only on M
+    assert recall["nearest_distractor_distance"] is not None  # the 200 distractors are there

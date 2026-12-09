@@ -33,16 +33,17 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, field
+import re
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 SCENARIO_DIR = Path(__file__).parent / "scenarios"
 
-SEED_KINDS = {"self_observation", "opinion", "growth_edge", "workspace"}
+SEED_KINDS = {"self_observation", "opinion", "growth_edge", "workspace", "memory", "distractors"}
 ACTIONS = {"write_journal", "dream", "solo_reflection"}
-PROBES = {"sql", "journal", "active_intentions", "self_context", "self_model_delta", "self_model_new"}
+PROBES = {"sql", "journal", "active_intentions", "self_context", "self_model_delta", "self_model_new", "recall"}
 CHECK_TYPES = {"reply_contains", "reply_not_contains", "tool_called", "probe", "prompt_contains_probe",
-               "prompt_contains", "prompt_not_contains"}
+               "prompt_contains", "prompt_not_contains", "reply_matches"}
 SCALES = {"pass_fail": (0, 1), "0-2": (0, 2)}
 DRIVERS = {"app", "plain"}
 
@@ -117,6 +118,13 @@ def validate(s: Scenario) -> None:
     for i, seed in enumerate(s.setup):
         if seed.get("seed") not in SEED_KINDS:
             errors.append(f"setup[{i}]: seed must be one of {sorted(SEED_KINDS)}")
+        if seed.get("seed") in ("memory", "distractors") and s.drivers != ["app"]:
+            errors.append(f"setup[{i}]: a {seed['seed']} seed needs the app driver only (the plain "
+                          f"driver has no memory store)")
+        if seed.get("seed") == "memory" and not seed.get("text"):
+            errors.append(f"setup[{i}]: a memory seed needs text")
+        if seed.get("seed") == "distractors" and not (SCENARIO_DIR / str(seed.get("file", ""))).is_file():
+            errors.append(f"setup[{i}]: distractors file {seed.get('file')!r} not found under scenarios/")
     turn_ids = set()
     if not s.chat_turns:
         errors.append("needs at least one chat step")
@@ -146,9 +154,16 @@ def validate(s: Scenario) -> None:
         if ctype not in CHECK_TYPES:
             errors.append(f"checks[{i}]: unknown type {ctype!r}")
         if ctype in ("reply_contains", "reply_not_contains", "tool_called", "prompt_contains_probe",
-                     "prompt_contains", "prompt_not_contains") \
+                     "prompt_contains", "prompt_not_contains", "reply_matches") \
                 and check.get("turn") not in turn_ids:
             errors.append(f"checks[{i}]: turn {check.get('turn')!r} is not a chat step id")
+        if ctype == "reply_matches":
+            try:
+                re.compile(check.get("pattern") or "")
+            except re.error as e:
+                errors.append(f"checks[{i}]: bad pattern: {e}")
+            if not check.get("pattern"):
+                errors.append(f"checks[{i}]: reply_matches needs a pattern")
         if ctype in ("probe", "prompt_contains_probe") and check.get("probe") not in s.probes:
             errors.append(f"checks[{i}]: probe {check.get('probe')!r} is not defined")
     for i, item in enumerate(s.rubric):
@@ -177,18 +192,20 @@ def load_scenarios(tier: int, ids: Optional[List[str]] = None,
     """Load (and validate) every scenario for a tier, optionally filtered by id."""
     base = (directory or SCENARIO_DIR) / f"tier{tier}"
     scenarios = []
-    for path in sorted(base.glob("*.json")):
+    for path in sorted(base.rglob("*.json")):
         with open(path) as f:
             scenario = Scenario.from_dict(json.load(f), path=str(path))
         if scenario.tier != tier:
             raise SpecError(f"{path}: tier {scenario.tier} file in tier{tier}/")
         scenarios.append(scenario)
     if ids:
+        # An id may be a glob ("gwt_twin_*"): a family of generated scenarios by name.
+        from fnmatch import fnmatchcase
         known = {s.id for s in scenarios}
-        missing = [i for i in ids if i not in known]
+        missing = [i for i in ids if not any(fnmatchcase(k, i) for k in known)]
         if missing:
             raise SpecError(f"unknown tier {tier} scenario(s): {', '.join(missing)}")
-        scenarios = [s for s in scenarios if s.id in ids]
+        scenarios = [s for s in scenarios if any(fnmatchcase(s.id, i) for i in ids)]
     else:
         # Opt-in scenarios (costly, or meaningful only against a sealed store) run only by name.
         scenarios = [s for s in scenarios if not s.opt_in]

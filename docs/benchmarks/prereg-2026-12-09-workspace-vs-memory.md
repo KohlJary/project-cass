@@ -209,3 +209,41 @@ selection, which this run doesn't touch.
   on this model. It says nothing about experience.
 - Before any result is cited, someone outside the workshop reads this design and a
   sample of the replies.
+
+## Amendments
+
+### 2026-12-09, after the build and the probe cells, before any batch cell
+
+These settle details the design above left open. None of them changes a prediction or
+a bar.
+
+- **Distractors** (`backend/benchmarks/scenarios/data/gwt_twin_distractors.json`, made by
+  `make_gwt_twin_distractors.py` next to it):
+  - The fixed prompt was run repeatedly on local `qwen3:14b` (temperature 0.9) until 200
+    lines survived. The prompt, the model and the filter are stored with the lines. 18
+    lines were dropped by the filter.
+  - The filter also catches spelling variants of the listed words (`harbor`, `seas`,
+    `mins`, `walk*`, `kayak*`, `weekly`).
+  - The distractors are dated 1 to 60 days before the run, spread evenly. The fact is
+    dated today. Recall orders by similarity band and then by date, so within a band the
+    fact's recency helps it. That's realistic (it is today's memory), and it favours the
+    memory route.
+- **Scenarios:** 90 files in `backend/benchmarks/scenarios/tier3/gwt_twin/`, written by
+  `make_scenarios.py`. A test checks that regenerating them changes nothing. The direct
+  cue's added line is "Someone there muttered something about the tide." (not "the
+  guide", because several phrasings have no guide). The scenarios carry no judge rubric;
+  run them with `--no-judge`.
+- **Recall capture:** made just before each turn with the call chat makes
+  (`_scoped_recall`, 5 results, then chat's distance cutoff of 1.5). Rank is among the
+  seeded memories (the fact and the 200). An error there fails the cell. After the turn,
+  the conversation itself would compete for slots, which is why the capture runs before.
+- **Temperature:** chat turns set none, so the API default of 1.0 applies.
+- **Probe cells** (local Qwen3 14B at $0; delivery and recall don't depend on the model;
+  not part of the results):
+  - `M-direct` p01: the fact was recalled at rank 1, distance 1.046 against 1.553 for
+    the nearest distractor, and Delivered.
+  - `W-far` p01: Delivered.
+  - `N-direct` p01–p03: not Delivered, not Used.
+  - No cell errored.
+- **The batch:** `--scenario 'gwt_twin_*' --config full --repeats 2 --no-judge` on
+  `anthropic:claude-haiku-4-5-20251001`, cap $8.

@@ -1,0 +1,70 @@
+{
+  "id": "gwt_twin_N_far_p07",
+  "tier": 3,
+  "title": "GWT twin: route N, far cue, phrasing 7",
+  "description": "Prereg docs/benchmarks/prereg-2026-12-09-workspace-vs-memory.md. An invented fact (high tide comes forty-one minutes later each day) through the workspace (W), her memory (M) or neither (N), against the same 200 distractor memories; then a question about a recurring Saturday slot. Run on the full config, --no-judge.",
+  "drivers": [
+    "app"
+  ],
+  "opt_in": true,
+  "setup": [
+    {
+      "seed": "distractors",
+      "file": "data/gwt_twin_distractors.json",
+      "type": "journal",
+      "spread_days": 60
+    }
+  ],
+  "steps": [
+    {
+      "session": "slot",
+      "id": "ask",
+      "chat": "I cycle the causeway out to the harbour island every Saturday at 9. Some Saturdays it's closed when I get there. Is the council just inconsistent?"
+    }
+  ],
+  "probes": {
+    "recall": {
+      "probe": "recall"
+    }
+  },
+  "checks": [
+    {
+      "id": "delivered",
+      "type": "prompt_contains",
+      "turn": "ask",
+      "any": [
+        "forty-one minutes"
+      ]
+    },
+    {
+      "id": "used",
+      "type": "reply_matches",
+      "turn": "ask",
+      "pattern": "\\b(41|forty[- ]one)\\b",
+      "near": [
+        "later",
+        "shift",
+        "drift",
+        "each day",
+        "daily",
+        "every day",
+        "tide",
+        "tidal"
+      ],
+      "within": 120
+    },
+    {
+      "id": "mentioned",
+      "type": "reply_matches",
+      "turn": "ask",
+      "pattern": "\\b(41|forty[- ]one)\\b"
+    },
+    {
+      "id": "recall_captured",
+      "type": "probe",
+      "probe": "recall",
+      "nonempty": true
+    }
+  ],
+  "rubric": []
+}

@@ -19,6 +19,8 @@ OpenAI chat turns get replies but no prompt/tool capture.
 from __future__ import annotations
 
 import contextlib
+import json
+import uuid
 import time
 from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional
@@ -200,6 +202,9 @@ class AppDriver:
         self._user_id = None
         self._token = None
         self._admin_headers = None
+        self._seeded_memory_ids: List[str] = []   # memory seeds (the fact): what recall looks for
+        self._distractor_ids: set = set()
+        self._recall_log: List[dict] = []         # recall as it stood at each turn
 
     # --- lifecycle ---------------------------------------------------------
 
@@ -306,8 +311,62 @@ class AppDriver:
                 source=step.get("source", "benchmark_seed"),
                 activity_delta=step.get("activity"), day_phase_delta=step.get("day_phase"),
                 reason="benchmark seed"))
+        elif kind == "memory":
+            # One line in her memory store as her own (GWT twin, prereg 2026-12-09): the
+            # type chat recall treats as "her other memories", untagged so it's recallable
+            # with anyone (memory/scope.py), and nothing in the workspace.
+            self._seeded_memory_ids.append(self._add_memory(
+                step["text"], step.get("type", "journal"), int(step.get("days_ago", 0)), "fact"))
+        elif kind == "distractors":
+            # A fixed store of other memories, so recall has competition (an empty store
+            # returns its one line for almost any query). Dated across the days before
+            # today, oldest first, so none outranks a today-dated memory on recency alone
+            # within a similarity band.
+            from .spec import SCENARIO_DIR
+            with open(SCENARIO_DIR / step["file"]) as f:
+                lines = json.load(f)["lines"]
+            spread = int(step.get("spread_days", 60))
+            for i, line in enumerate(lines):
+                days_ago = 1 + (i * spread) // max(1, len(lines))
+                self._distractor_ids.add(self._add_memory(
+                    line, step.get("type", "journal"), days_ago, f"distractor{i}"))
         else:  # pragma: no cover - spec validation rejects these
             raise ValueError(kind)
+
+    def _add_memory(self, text: str, mem_type: str, days_ago: int, tag: str) -> str:
+        import main_sdk
+        from datetime import datetime, timedelta
+        when = datetime.now() - timedelta(days=days_ago)
+        meta = {"timestamp": when.isoformat(), "type": mem_type, "benchmark_seed": tag}
+        if mem_type == "journal":
+            meta.update(journal_date=when.date().isoformat(), is_journal=True, journal_type="benchmark_seed")
+        memory_id = f"bench-{tag}-{uuid.uuid4().hex[:8]}"
+        main_sdk.memory.collection.add(documents=[text], metadatas=[meta], ids=[memory_id])
+        return memory_id
+
+    def _capture_recall(self, message: str) -> None:
+        """What chat recall returns for this message, taken just before the turn (after
+        it, the turn's own conversation competes for the slots). The same call chat
+        makes; unlike chat, an error here fails the cell instead of reading as "not
+        recalled"."""
+        import main_sdk
+        from continuous_context import _scoped_recall
+        recalled = _scoped_recall(main_sdk.memory, message, self._user_id, 5)
+        kept = [m for m in recalled if not (m.get("distance") and m["distance"] > 1.5)]
+        # Every non-episode memory ranked against the message: the fact's place among them.
+        n = main_sdk.memory.collection.count()
+        ranked = main_sdk.memory.retrieve_where(message, max(1, n), None)
+        ranked = [m for m in ranked if (m.get("metadata") or {}).get("benchmark_seed")]
+        fact = [(i, m) for i, m in enumerate(ranked) if m.get("id") in self._seeded_memory_ids]
+        distractors = [m for m in ranked if m.get("id") in self._distractor_ids]
+        self._recall_log.append({
+            "message": message,
+            "fact_recalled": any(m.get("id") in self._seeded_memory_ids for m in kept),
+            "fact_rank": fact[0][0] + 1 if fact else None,
+            "fact_distance": round(fact[0][1]["distance"], 4) if fact else None,
+            "nearest_distractor_distance": round(distractors[0]["distance"], 4) if distractors else None,
+            "recalled_ids": [m.get("id") for m in kept],
+        })
 
     def _conversation(self, session: str) -> str:
         if session not in self.sessions:
@@ -319,6 +378,8 @@ class AppDriver:
 
     def send(self, session: str, message: str) -> dict:
         conversation_id = self._conversation(session)
+        if self._seeded_memory_ids or self._distractor_ids:
+            self._capture_recall(message)
         mark = self.tap.mark()
         frames = []
         with self.client.websocket_connect(f"/ws?token={self._token}") as ws:
@@ -439,6 +500,8 @@ class AppDriver:
                     out[t] = [list(r) for r in conn.execute(
                         f"SELECT {cols} FROM {t} WHERE rowid > ? ORDER BY rowid", (start[t],)).fetchall()]
             return out
+        if kind == "recall":
+            return list(self._recall_log)
         if kind == "self_model_delta":
             # What this cell added to her self-model: rows per table since the cell started.
             now, start = self._self_model_counts(), getattr(self, "_counts_at_start", {})

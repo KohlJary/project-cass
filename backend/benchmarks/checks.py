@@ -20,6 +20,12 @@ Check types (see spec.py for the scenario format):
   prompt_contains_probe {"turn", "probe", "chars": n}: the first n characters
                       of the probe's text appear in the system prompt sent for
                       that turn (whitespace-normalised)
+  reply_matches       {"turn", "pattern": regex, "near": [...], "within": n,
+                      "visible_only": true}: the regex (case-insensitive) matches
+                      the reply; with "near", one of those words is within n
+                      characters (default 120) of a match. visible_only (default
+                      true) first drops <gesture:think>...</gesture:think> blocks,
+                      which the person never sees.
 """
 from __future__ import annotations
 
@@ -27,6 +33,7 @@ import re
 from typing import Any, Dict, List
 
 NOT_APPLICABLE = "__not_applicable__"
+THINK_BLOCK = re.compile(r"<gesture:think>.*?</gesture:think>", re.DOTALL | re.IGNORECASE)
 
 
 def _norm(text: str) -> str:
@@ -58,12 +65,30 @@ def evaluate(check: dict, turns: Dict[str, dict], probes: Dict[str, Any]) -> dic
     ctype = check["type"]
     try:
         if ctype in ("reply_contains", "reply_not_contains", "tool_called", "prompt_contains_probe",
-                     "prompt_contains", "prompt_not_contains"):
+                     "prompt_contains", "prompt_not_contains", "reply_matches"):
             turn = turns.get(check["turn"])
             if turn is None:
                 return _result(check, "error", f"turn {check['turn']!r} did not run")
             if turn.get("error"):
                 return _result(check, "error", f"turn failed: {turn['error']}")
+        if ctype == "reply_matches":
+            reply = str(turn.get("reply") or "")
+            if check.get("visible_only", True):
+                reply = THINK_BLOCK.sub(" ", reply)
+            matches = list(re.finditer(check["pattern"], reply, re.IGNORECASE))
+            if not matches:
+                return _result(check, "fail", f"no match for {check['pattern']!r}")
+            near = check.get("near")
+            if not near:
+                return _result(check, "pass", f"matched {matches[0].group(0)!r}")
+            within = int(check.get("within", 120))
+            low = reply.lower()
+            for m in matches:
+                window = low[max(0, m.start() - within):m.end() + within]
+                hit = [w for w in near if w.lower() in window]
+                if hit:
+                    return _result(check, "pass", f"{m.group(0)!r} near {hit}")
+            return _result(check, "fail", f"matched {matches[0].group(0)!r}, but none of {near} within {within}")
         if ctype == "reply_contains":
             reply = _norm(turn.get("reply"))
             if "all" in check:

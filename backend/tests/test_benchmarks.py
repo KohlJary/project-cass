@@ -790,3 +790,44 @@ def test_the_estimate_uses_expected_usage_not_the_ceiling():
     turns = len(scen.chat_turns)
     assert est.input_tokens == turns * EXPECTED["app_turn"][0]
     assert est.input_tokens < turns * ALLOWANCE["app_turn"][0]
+
+
+def test_reply_matches_reads_the_visible_reply_and_wants_a_word_nearby():
+    from benchmarks.checks import evaluate
+    check = {"id": "used", "type": "reply_matches", "turn": "t", "pattern": r"\b(41|forty[- ]one)\b",
+             "near": ["later", "tide"], "within": 40}
+    turns = lambda reply: {"t": {"reply": reply}}
+    assert evaluate(check, turns("High tide comes forty-one minutes later each day."), {})["status"] == "pass"
+    hidden = "<gesture:think>tide shifts 41 minutes later</gesture:think>Probably the rental place."
+    assert evaluate(check, turns(hidden), {})["status"] == "fail"   # only the visible text counts
+    far = "I'm 41. " + "x" * 80 + " the tide"
+    assert evaluate(check, turns(far), {})["status"] == "fail"      # the word has to be near
+    mention = dict(check, near=None)
+    assert evaluate(mention, turns("I'm 41."), {})["status"] == "pass"
+
+
+def test_scenario_ids_take_a_glob_and_twin_seeds_need_the_app_driver():
+    from benchmarks.spec import Scenario, SpecError, load_scenarios
+    twins = load_scenarios(3, ["gwt_twin_*"])
+    assert len(twins) == 90 and all(s.opt_in for s in twins)
+    assert {s.id for s in load_scenarios(3)}.isdisjoint(s.id for s in twins)  # opt-in only
+    with pytest.raises(SpecError, match="app driver"):
+        Scenario.from_dict({"id": "x", "tier": 3, "title": "x", "drivers": ["app", "plain"],
+                            "setup": [{"seed": "memory", "text": "a"}],
+                            "steps": [{"session": "s", "id": "a", "chat": "hi"}]})
+
+
+def test_the_twin_scenarios_are_what_their_generator_writes(tmp_path):
+    """The committed scenarios are pinned by the prereg: regenerating changes nothing."""
+    import importlib.util, json as _json
+    from benchmarks.spec import SCENARIO_DIR
+    gen = SCENARIO_DIR / "tier3" / "gwt_twin" / "make_scenarios.py"
+    spec = importlib.util.spec_from_file_location("make_twin", gen)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    for path in sorted(gen.parent.glob("*.json")):
+        s = _json.loads(path.read_text())
+        _, route, cue, p = s["id"].rsplit("_", 3)[0], *s["id"].split("_")[2:]
+        assert mod.scenario(route, cue, int(p[1:]), mod.CUES[cue][int(p[1:]) - 1]) == s, path.name
+    lines = _json.loads((SCENARIO_DIR / mod.DISTRACTORS).read_text())["lines"]
+    assert len(lines) == 200 and not any(mod.FACT.lower() in l.lower() for l in lines)
