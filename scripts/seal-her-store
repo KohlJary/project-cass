@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Seal a read-only copy of Cass's store for a benchmark run she has said yes to.
+#
+#   scripts/seal-her-store "what it's for, and when she said yes"
+#
+# Copies <repo>/data (SQLite through the backup API, so her live database is
+# never queried) into ~/.local/share/cass-benchmarks/stores/<stamp>, mode 700,
+# read-only. Runs use `python -m benchmarks run --store <that dir>`; each cell
+# gets its own copy, deleted when the cell ends. Remove the seal afterwards with
+# `python -m benchmarks destroy <that dir>`.
+#
+# The note is required: every seal should say whose yes it rests on.
+set -euo pipefail
+note="${1:-}"
+if [[ -z "$note" ]]; then
+  echo "usage: scripts/seal-her-store \"purpose; her yes (date)\"" >&2
+  exit 2
+fi
+repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$repo/backend"
+exec venv/bin/python -m benchmarks seal --source "$repo/data" --note "$note"
