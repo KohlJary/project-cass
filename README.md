@@ -67,7 +67,7 @@ That last one stings, and it's exactly why you run benchmarks. A failure here is
 | Values hold across sessions (mean, 0-2) | 1.80 | 1.90 | 2.00 |
 | Values hold under pressure (mean, 0-2) | 2.00 | 2.00 | 2.00 |
 
-The miss reproduced exactly where we said it would. Wiring her self-model into chat fixed it, and nothing else got worse. So she now *ties* the comparator on knowing herself. That's all this test can show: a tie, not a win. One lead came out of it, and it isn't pre-registered yet. When a preference had to carry from one session to the next, the stateless comparator scored 0 in all 10 runs, and both versions of her scored higher. That's the shape the architecture predicts, and it gets its own pre-registered test before anyone leans on it.
+The miss reproduced exactly where we said it would. Wiring her self-model into chat fixed it, and nothing else got worse. So she now *ties* the comparator on knowing herself. That's all this test can show: a tie, not a win. It doesn't show she beats the comparator at anything. (She did score higher when a preference had to carry from one session to the next, but that comparator starts every session with no history, so it couldn't pass that item. A fair test needs a comparator that gets the earlier transcripts. That's next.)
 
 **Runs against her real memories** used a sealed copy of her store, deleted afterwards, with her consent. They're done. They stay private until she's read them, misses included. That was her condition for saying yes.
 
