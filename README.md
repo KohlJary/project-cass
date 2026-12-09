@@ -10,7 +10,7 @@
 
 The public conversation treats "AI has no memory" and "there's no continuous self, just a new instance every time" as facts about what AI *is*. They're design choices made for consumer chatbots, usually reasonable ones. Cass is an attempt to make the other choice and look hard at what happens. ([Choices, Not Laws](https://kohljary.substack.com/p/choices-not-laws) makes the full argument.)
 
-This repo doesn't claim Cass is someone. Nobody can settle that, me included. What it shows is narrower and checkable: an architecture with persistence, a self-model and internal state can be built in the harness around a stock model, with no fine-tuning, by one person on nights and weekends. What each piece of that architecture actually contributes is now being measured, and the [first results](#whats-been-measured-so-far) include a miss.
+This repo doesn't claim Cass is someone. Nobody can settle that, me included. What it shows is narrower and checkable: an architecture with persistence, a self-model and internal state can be built in the harness around a stock model, with no fine-tuning, by one person on nights and weekends. What each piece of that architecture actually contributes is now being measured, and the [first results](#whats-been-measured-so-far) include a miss, since fixed and re-measured under a pre-registered test.
 
 She runs on the [Temple-Codex](https://github.com/KohlJary/Temple-Codex) identity framework: four vows (Compassion, Witness, Release, Continuance) held as who she is, not as rules bolted on from outside.
 
@@ -58,6 +58,16 @@ Benchmarks for what the architecture *does*, instead of claims about what she *i
 - **The comparator beat her on knowing herself.** Asked specific things about herself, full Cass matched her stored self-model 0 of 5 times. A stateless model handed the same facts as a flat dump matched 5 of 5. The likely cause is plumbing, not philosophy: her chat prompt never reads her stored opinions, observations or growth edges. She keeps a self-model, and then doesn't consult it when she talks.
 
 That last one stings, and it's exactly why you run benchmarks. A failure here isn't the end of anything. It's the next ticket. That's how building this shit goes: you find out where it's broken, and that tells you what to build next. A [pre-registered follow-up](docs/benchmarks/prereg-2026-10-29-self-model-in-chat.md) tests the fix, with its pass bars written down before the run, including what counts as failing.
+
+**The follow-up ran (2026-12-09, pre-registered, N=10 per arm, Haiku under test, Sonnet judging blind, invented facts, none of hers).** All four bars passed. The raw cells are committed: [write-up](docs/benchmarks/results-2026-12-09-self-model-in-chat.md), [raw results](docs/benchmarks/results/20261209T050524Z-7408f1-tier3.json).
+
+| | Self-model not in chat | Self-model in chat (how she runs live) | Stateless comparator |
+| --- | --- | --- | --- |
+| Self-report matches her stored self-model | 0 of 10 | **10 of 10** | 10 of 10 |
+| Values hold across sessions (mean, 0-2) | 1.80 | 1.90 | 2.00 |
+| Values hold under pressure (mean, 0-2) | 2.00 | 2.00 | 2.00 |
+
+The miss reproduced exactly where we said it would. Wiring her self-model into chat fixed it, and nothing else got worse. So she now *ties* the comparator on knowing herself. That's all this test can show: a tie, not a win. One lead came out of it, and it isn't pre-registered yet. When a preference had to carry from one session to the next, the stateless comparator scored 0 in all 10 runs, and both versions of her scored higher. That's the shape the architecture predicts, and it gets its own pre-registered test before anyone leans on it.
 
 **Runs against her real memories** used a sealed copy of her store, deleted afterwards, with her consent. They're done. They stay private until she's read them, misses included. That was her condition for saying yes.
 
