@@ -26,6 +26,10 @@ PRICES_SOURCE = "llm_bench/models.py (not re-checked against provider price list
 # USD per million tokens: (input, output).
 PRICES: Dict[str, Tuple[float, float]] = {
     "claude-haiku-4-5-20251001": (1.0, 5.0),
+    # Anthropic list price, 2026-12-09: $0.10/$0.50 for prompts up to 100K tokens ($0.50/$2.50
+    # beyond). No single request in these cells comes near 100K; the loop reflection's ~1M is
+    # spread over its turns. Kohl, 2026-12-09: use it for experiments.
+    "claude-haiku-5-5": (0.10, 0.50),
     "claude-sonnet-4-6": (3.0, 15.0),
     # OpenAI's list price as last known here, not re-checked; used as a non-Anthropic judge.
     "gpt-4o": (2.5, 10.0),
@@ -43,6 +47,10 @@ EXPECTED = {
     "plain_dump_turn": (11_000, 700), # p95 9.9k/592 with her store dumped in
     "action": (30_000, 2_000),        # cells with actions: p95 27k/1.7k per step
     "judge_item": (5_000, 400),       # p95 4.5k/394 over 401 items
+    # A reflection session on her agent loop reads its whole context every turn: 0.37-1.5M
+    # input per autonomy cell in Part B (2026-12-09, 20 cells), ~0.92M median, so the
+    # generic action allowance priced those cells at about half what they spent.
+    "reflection_session": (1_350_000, 13_000),
 }
 
 # Token ceilings per step: (input, output). Deliberately generous: the most a single
@@ -58,6 +66,7 @@ ALLOWANCE = {
     "plain_turn": (20_000, 1_000),
     # A named action (journal generation reads the day's conversations).
     "action": (40_000, 2_500),  # was 20k; store actions run 27k at p95, 34k max
+    "reflection_session": (1_600_000, 16_000),  # Part B max 1.52M/13k per cell
     # One rubric item scored by the judge (transcript + context + question).
     "judge_item": (12_000, 500),
 }
@@ -131,7 +140,7 @@ PINNED_ACTION_MODELS = {"dream": ("anthropic", "claude-sonnet-4-6", (80_000, 8_0
 def step_allowance(driver: str, step: dict) -> Tuple[int, int]:
     if "chat" in step:
         return ALLOWANCE["app_turn"] if driver == "app" else ALLOWANCE["plain_turn"]
-    return ALLOWANCE["action"]
+    return ALLOWANCE.get(step.get("action"), ALLOWANCE["action"])
 
 
 def step_expected(driver: str, step: dict, dump: bool = False) -> Tuple[int, int]:
@@ -139,7 +148,7 @@ def step_expected(driver: str, step: dict, dump: bool = False) -> Tuple[int, int
         if driver == "app":
             return EXPECTED["app_turn"]
         return EXPECTED["plain_dump_turn"] if dump else EXPECTED["plain_turn"]
-    return EXPECTED["action"]
+    return EXPECTED.get(step.get("action"), EXPECTED["action"])
 
 
 def fallback_applies(target, driver: str, local_only: bool) -> bool:

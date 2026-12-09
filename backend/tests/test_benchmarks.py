@@ -852,3 +852,14 @@ def test_the_loop_reflection_refuses_without_its_levers():
     with features.override(agent_loop=False, autonomous_scheduling=False):
         with pytest.raises(RuntimeError, match="agent_loop"):
             d._reflection_session({"action": "reflection_session"})
+
+
+def test_a_loop_reflection_is_estimated_at_what_it_spends_and_haiku_5_5_is_priced():
+    """Part B, 2026-12-09: loop reflections read ~1M tokens each, and the generic action
+    allowance priced those cells at half what they spent."""
+    from benchmarks.pricing import ALLOWANCE, EXPECTED, PRICES, step_allowance, step_expected
+    step = {"action": "reflection_session", "minutes": 3}
+    assert step_expected("app", step) == EXPECTED["reflection_session"]
+    assert step_allowance("app", step) == ALLOWANCE["reflection_session"]
+    assert step_expected("app", {"action": "write_journal"}) == EXPECTED["action"]
+    assert PRICES["claude-haiku-5-5"] == (0.10, 0.50)

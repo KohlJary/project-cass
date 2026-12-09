@@ -40,7 +40,8 @@ LABEL: ContextVar[Optional[str]] = ContextVar("chat_compare_label", default=None
 
 BACKEND = Path(__file__).resolve().parents[1]
 SPEND_CAP_USD = 15.0
-PRICES = {"claude-haiku-4-5-20251001": (1.0, 5.0), "claude-sonnet-4-6": (3.0, 15.0)}
+PRICES = {"claude-haiku-4-5-20251001": (1.0, 5.0), "claude-haiku-5-5": (0.10, 0.50),
+          "claude-sonnet-4-6": (3.0, 15.0)}
 
 # ---------------------------------------------------------------------------
 # The scripts. Every message is Daedalus's, written for this comparison;

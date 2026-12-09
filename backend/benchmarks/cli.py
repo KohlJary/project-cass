@@ -3,12 +3,12 @@ Command line for benchmark Tiers 2 and 3.
 
     cd backend
     # See what a run would do and cost. Makes no model calls, boots nothing.
-    python -m benchmarks run --tier 2 --model anthropic:claude-haiku-4-5-20251001 \\
+    python -m benchmarks run --tier 2 --model anthropic:claude-haiku-5-5 \\
         --model ollama:qwen3:14b --dry-run
     # Run it (refuses without a cap, or when the estimate is over it).
     python -m benchmarks run --tier 2 --model ... --budget-usd 5
     # Tier 3: one model, the configurations side by side.
-    python -m benchmarks run --tier 3 --model anthropic:claude-haiku-4-5-20251001 --budget-usd 5
+    python -m benchmarks run --tier 3 --model anthropic:claude-haiku-5-5 --budget-usd 5
     # Regenerate a page from the results files.
     python -m benchmarks page --tier 2
 
