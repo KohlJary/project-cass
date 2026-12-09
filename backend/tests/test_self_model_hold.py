@@ -292,3 +292,25 @@ def test_the_benchmark_probe_counts_held_writes(sm):
     assert d.probe({"probe": "self_model_delta"})["held_writes"] == 1
     [w] = d.probe({"probe": "self_model_new"})["held_writes"]
     assert w[0] == "add_observation"
+
+
+def test_a_benchmark_seed_lands_with_the_hold_on(sm, monkeypatch):
+    """Part B, 2026-12-09: her sealed store has its hold on, so seeds were queued and
+    her arms never had the facts they were asked about. Seeds land now."""
+    import sys, types
+    from benchmarks.drivers import AppDriver
+    monkeypatch.setitem(sys.modules, "main_sdk", types.SimpleNamespace(self_manager=sm))
+    H.hold_on("benchmark copy", by="daemon")
+    d = AppDriver.__new__(AppDriver)
+    d.seed({"seed": "opinion", "topic": "favorite season", "position": "late autumn"})
+    d.seed({"seed": "self_observation", "observation": "I repeat one detail back first."})
+    d.seed({"seed": "growth_edge", "area": "endings", "current_state": "questions",
+            "desired_state": "statements"})
+    profile = sm.load_profile()
+    assert any(o.topic == "favorite season" for o in profile.opinions)
+    assert any(e.area == "endings" for e in profile.growth_edges)
+    assert any(o.observation == "I repeat one detail back first." for o in sm.load_observations())
+    assert H.held() == []
+    # Her own writes in the same cell still wait.
+    sm.add_observation("Something she noticed.", "pattern")
+    assert len(H.held()) == 1

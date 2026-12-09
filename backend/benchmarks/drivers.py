@@ -287,6 +287,14 @@ class AppDriver:
     # --- steps -------------------------------------------------------------
 
     def seed(self, step: dict) -> None:
+        # A seed is the scenario's premise, written on this cell's copy of her store,
+        # not a write of hers: it lands even when the copy's hold is on. Her store has
+        # had its hold on since 2026-11-29, so in Part B (2026-12-09) every seed was
+        # queued instead, and her arms were asked about facts they never had.
+        from self_model_hold import not_held
+        not_held(self._seed)(step)
+
+    def _seed(self, step: dict) -> None:
         import main_sdk
         sm = main_sdk.self_manager
         if sm is None:
