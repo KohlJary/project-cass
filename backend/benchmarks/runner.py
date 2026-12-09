@@ -129,7 +129,7 @@ def render_plan(plan: Plan, cap_usd: Optional[float] = None) -> str:
         from .pricing import fallback_call_sites
         sites = ", ".join(fallback_call_sites())
         if plan.local_only:
-            lines.append(f"Local only: cells get blank cloud API keys, so these Claude-only call sites "
+            lines.append(f"Local only: cells get no usable cloud API keys, so these Claude-only call sites "
                          f"fail instead of spending: {sites}.")
         else:
             lines.append(f"Local targets can still spend on Claude: these call sites need tools or images "
@@ -172,6 +172,10 @@ def _dotenv_feature_keys(path: Path = BACKEND_DIR / ".env") -> list:
             if ln.strip().startswith("CASS_FEATURE_") and "=" in ln]
 
 
+LOCAL_ONLY_ANTHROPIC_KEY = "local-only-no-key"
+LOCAL_ONLY_ANTHROPIC_URL = "http://127.0.0.1:9"  # the discard port: refused
+
+
 class SubprocessExecutor:
     """Runs each cell as `python -m benchmarks cell` with a fresh DATA_DIR."""
 
@@ -186,10 +190,18 @@ class SubprocessExecutor:
     def env_for(self, data_dir: Path, local_only: bool = False) -> dict:
         env = dict(os.environ)
         if local_only:
-            # Blank, not removed: config.py's load_dotenv() would refill a removed key from backend/.env.
-            env["ANTHROPIC_API_KEY"] = ""
+            # Set, not removed: config.py's load_dotenv() would refill a removed key from backend/.env.
+            # The Anthropic key is a placeholder, not blank, because startup.py refuses to boot
+            # without one (every app-driver cell died there); the base URL points at a closed
+            # local port, so a Claude-only call site fails at once and nothing leaves the machine.
+            env["ANTHROPIC_API_KEY"] = LOCAL_ONLY_ANTHROPIC_KEY
+            env["ANTHROPIC_BASE_URL"] = LOCAL_ONLY_ANTHROPIC_URL
             env["OPENAI_API_KEY"] = ""
         env["DATA_DIR"] = str(data_dir)
+        # The live vessel runs with the state bus in its chat prompt (set in backend/.env; the
+        # journal prints USE_STATE_BUS_CONTEXT=True). Set here so a cell matches it whether or
+        # not the checkout it runs from has a .env; the prompt_global_state lever still gates it.
+        env["USE_STATE_BUS_CONTEXT"] = "true"
         env["CASS_PROFILE"] = "test"   # every lever off; the config's levers are set in-process
         # An explicit CASS_FEATURE_* beats the profile, and config.py's load_dotenv() reads her
         # live backend/.env into the cell. Found 2026-12-09: her .env turns prompt_self_model_chat

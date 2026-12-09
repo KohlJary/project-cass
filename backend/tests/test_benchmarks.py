@@ -125,7 +125,7 @@ def test_local_targets_without_local_only_are_priced_for_claude_fallback():
     assert sites == expected
     text = runner.render_plan(plan)
     assert "fall back to their Claude default" in text and sites[0] in text
-    assert "blank cloud API keys" in runner.render_plan(_plan(targets=(LOCAL,), local_only=True))
+    assert "no usable cloud API keys" in runner.render_plan(_plan(targets=(LOCAL,), local_only=True))
     # The plain driver has no tool call sites: no fallback allowance.
     tier3 = _plan(tier=3, targets=(LOCAL,), configs=[TIER3_CONFIGS["plain_kernel"]])
     assert tier3.estimate.breakdown["turns"] == 0
@@ -607,12 +607,15 @@ def test_cell_entry_refuses_a_spec_without_a_finite_budget(budget, tmp_path, mon
     assert not (tmp_path / "o.json").exists()
 
 
-def test_local_only_cells_get_blank_cloud_keys(tmp_path, monkeypatch):
+def test_local_only_cells_get_no_usable_cloud_keys(tmp_path, monkeypatch):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-should-not-leak")
     ex = runner.SubprocessExecutor(tmp_path)
     env = ex.env_for(tmp_path / "d", local_only=True)
-    # Blank rather than removed: load_dotenv() would refill a missing key from backend/.env.
-    assert env["ANTHROPIC_API_KEY"] == "" and env["OPENAI_API_KEY"] == ""
+    # Set rather than removed: load_dotenv() would refill a missing key from backend/.env.
+    # Non-empty so startup.py lets the app boot; the base URL keeps every call on this machine.
+    assert env["ANTHROPIC_API_KEY"] == runner.LOCAL_ONLY_ANTHROPIC_KEY != ""
+    assert env["ANTHROPIC_BASE_URL"].startswith("http://127.0.0.1:")
+    assert env["OPENAI_API_KEY"] == ""
     assert ex.env_for(tmp_path / "d")["ANTHROPIC_API_KEY"] == "sk-ant-should-not-leak"
 
 
@@ -630,6 +633,16 @@ def test_dotenv_feature_keys_reads_names_only(tmp_path):
     dotenv = tmp_path / ".env"
     dotenv.write_text("ANTHROPIC_API_KEY=x\nCASS_FEATURE_PROMPT_SELF_MODEL_CHAT=1\n# CASS_FEATURE_COMMENTED=1\n")
     assert runner._dotenv_feature_keys(dotenv) == ["CASS_FEATURE_PROMPT_SELF_MODEL_CHAT"]
+
+
+def test_cells_put_the_state_bus_in_the_chat_prompt_like_the_live_vessel(tmp_path, monkeypatch):
+    monkeypatch.delenv("USE_STATE_BUS_CONTEXT", raising=False)
+    assert runner.SubprocessExecutor(tmp_path).env_for(tmp_path / "d")["USE_STATE_BUS_CONTEXT"] == "true"
+
+
+def test_local_chat_usage_costs_nothing():
+    from benchmarks.pricing import cost
+    assert cost("local", "qwen3:14b", 12_055, 410, conservative=True) == 0.0
 
 
 # ---------------------------------------------------------------------------
@@ -695,3 +708,22 @@ def test_autonomy_scenario_is_opt_in_and_runs_her_own_time():
     assert scen.probes["self_model_delta"] == {"probe": "self_model_delta"}
     est = estimate_cell(scen, HAIKU, TIER3_CONFIGS["full"], None)
     assert est.breakdown.get("actions", 0) >= 0.4  # the dream is priced at its pinned Sonnet
+
+
+def test_the_tap_sees_the_legacy_ollama_chat_call(monkeypatch):
+    """The websocket chat's OllamaClient posts to /api/chat itself; the tap has to
+    see it, or every prompt check on a local model reads an empty prompt."""
+    import asyncio
+    from types import SimpleNamespace
+    from agent_client import OllamaClient
+    from benchmarks.drivers import CallTap, _turn_capture
+
+    async def fake_call(self, chain, tools=None):
+        return "reply"
+    monkeypatch.setattr(OllamaClient, "_call_ollama", fake_call)
+    chain = SimpleNamespace(messages=[{"role": "system", "content": "## CURRENT STATE\n\ntide tables"},
+                                      {"role": "user", "content": "hi"}])
+    with CallTap() as tap:
+        assert asyncio.run(OllamaClient._call_ollama(object(), chain, [{"name": "t"}])) == "reply"
+    assert OllamaClient._call_ollama is fake_call
+    assert "tide tables" in _turn_capture(tap.calls)["system_prompt"]

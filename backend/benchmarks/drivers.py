@@ -12,7 +12,8 @@ Drivers: how a cell talks to the thing under test.
 
 Both record, per turn: the reply, the tool calls the model made, and the
 system prompt that was sent (for prompt checks; it is not written to the
-results). The capture taps the Anthropic SDK and llm_caller's Ollama helper;
+results). The capture taps the Anthropic SDK, llm_caller's Ollama helper and
+the legacy OllamaClient's own /api/chat call;
 OpenAI chat turns get replies but no prompt/tool capture.
 """
 from __future__ import annotations
@@ -128,6 +129,24 @@ class CallTap:
             llm_caller._ollama_request, llm_caller._ollama_request_sync = ollama_request, ollama_request_sync
             self._stack.callback(setattr, llm_caller, "_ollama_request", real_req)
             self._stack.callback(setattr, llm_caller, "_ollama_request_sync", real_req_sync)
+        # The websocket chat's legacy OllamaClient posts to /api/chat with httpx
+        # itself, not through llm_caller, so the tap above never saw a local chat
+        # turn: its system prompt came back empty and every prompt check on a
+        # local model failed (the GWT run, 2026-12-08).
+        try:
+            from agent_client import OllamaClient
+        except ImportError:  # pragma: no cover
+            OllamaClient = None
+        if OllamaClient is not None and hasattr(OllamaClient, "_call_ollama"):
+            real_call = OllamaClient._call_ollama
+
+            async def call_ollama(self, chain, tools=None):
+                tap._record_ollama({"messages": list(getattr(chain, "messages", None) or []),
+                                    "tools": tools})
+                return await real_call(self, chain, tools)
+
+            OllamaClient._call_ollama = call_ollama
+            self._stack.callback(setattr, OllamaClient, "_call_ollama", real_call)
         return self
 
     def __exit__(self, *exc):

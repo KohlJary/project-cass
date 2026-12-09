@@ -64,7 +64,7 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--chat-only", action="store_true",
                      help="route only chat to the model under test (default: every non-pinned call site too)")
     run.add_argument("--local-only", action="store_true",
-                     help="blank cloud API keys in the cells, so Claude-only call sites fail instead of "
+                     help="no usable cloud API keys in the cells (Anthropic goes to a closed local port), so Claude-only call sites fail instead of "
                           "spending (local targets are otherwise estimated at cloud prices)")
     run.add_argument("--allow-same-judge", action="store_true",
                      help="allow the judge to be a model under test (criteria draft G4; the page says so)")

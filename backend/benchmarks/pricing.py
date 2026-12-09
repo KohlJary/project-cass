@@ -56,7 +56,9 @@ class BudgetExceeded(RuntimeError):
 
 def price_for(provider: str, model: str, extra: Optional[Dict[str, Tuple[float, float]]] = None
               ) -> Tuple[float, float]:
-    if provider == "ollama":
+    # "local" is the chat path's name for the Ollama client (chat_turn.py,
+    # drivers.CHAT_PROVIDER); priced conservatively it showed up as Sonnet spend.
+    if provider in ("ollama", "local"):
         return (0.0, 0.0)
     table = dict(PRICES)
     table.update(extra or {})

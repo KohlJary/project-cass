@@ -282,8 +282,8 @@ Places the map can't read literally:
 
 - `agent_loop/felt.py:73`: StateDelta(coherence_delta=...) built elsewhere
 - `agent_loop/felt.py:73`: StateDelta(emotional_delta=...) built elsewhere
-- `benchmarks/drivers.py:286`: StateDelta(activity_delta=...) built elsewhere
-- `benchmarks/drivers.py:286`: StateDelta(day_phase_delta=...) built elsewhere
+- `benchmarks/drivers.py:305`: StateDelta(activity_delta=...) built elsewhere
+- `benchmarks/drivers.py:305`: StateDelta(day_phase_delta=...) built elsewhere
 - `coherence_monitor.py:544`: emit_event() with a computed event name
 - `grimoire/runtime.py:440`: emit_event() with a computed event name
 - `scheduling/day_phase.py:318`: StateDelta(event=...) with a computed event name
