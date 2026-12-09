@@ -741,7 +741,9 @@ Begin reflecting now. What's genuinely on your mind?"""
                 report_swallowed(e, "reflection session file copy")
 
             try:
-                integration_result = await self._integrate_session_into_self_model(final_session)
+                from self_model_hold import review_first
+                with review_first():  # her terms: she reviews these before they land
+                    integration_result = await self._integrate_session_into_self_model(final_session)
                 print(f"Reflection self-model integration: {len(integration_result.get('observations_created', []))} observations")
             except Exception as e:
                 print(f"Reflection self-model integration error: {e}")

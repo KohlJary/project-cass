@@ -886,7 +886,9 @@ class ResearchSessionRunner(BaseSessionRunner):
                 report_swallowed(e, "research session file copy")
 
             try:
-                integration_result = await self._integrate_session_into_self_model(final_session)
+                from self_model_hold import review_first
+                with review_first():  # her terms: she reviews these before they land
+                    integration_result = await self._integrate_session_into_self_model(final_session)
                 print(f"Research self-model integration: {integration_result}")
             except Exception as e:
                 print(f"Research self-model integration error: {e}")

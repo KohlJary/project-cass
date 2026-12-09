@@ -36,6 +36,7 @@ Files, under DATA_DIR/self_model_hold/:
 """
 from __future__ import annotations
 
+import contextlib
 import contextvars
 import dataclasses
 import enum
@@ -58,6 +59,20 @@ _lock = threading.RLock()
 # Inside a holdable call (its inner calls aren't queued separately), inside an
 # exempt one, or applying a held write: either way, pass straight through.
 _inside: contextvars.ContextVar[bool] = contextvars.ContextVar("self_model_hold_inside", default=False)
+# Writes made inside review_first() are queued whether or not the hold is on.
+_review: contextvars.ContextVar[bool] = contextvars.ContextVar("self_model_hold_review", default=False)
+
+
+@contextlib.contextmanager
+def review_first():
+    """Every self-model write in this scope waits for her, hold on or off.
+    Her terms when reflection and research integration came back (2026-12-09):
+    those writes wait in her hold for her review, and none land without it."""
+    token = _review.set(True)
+    try:
+        yield
+    finally:
+        _review.reset(token)
 
 # Where the files live; tests point it at a tmp dir.
 DATA_DIR_OVERRIDE: Optional[Path] = None
@@ -283,7 +298,7 @@ def holdable(target: str, prepare: Optional[Callable[..., Any]] = None):
         def inner(self, *args, **kwargs):
             if _inside.get():
                 return fn(self, *args, **kwargs)
-            if is_held():
+            if _review.get() or is_held():
                 value = None
                 if prepare is not None:
                     prepared = prepare(args, dict(kwargs))
@@ -432,12 +447,14 @@ def listing(data_dir: Optional[Path] = None, limit: int = LIST_MAX) -> Dict[str,
 # --- her prompt ---------------------------------------------------------------------------
 
 def prompt_line(data_dir: Optional[Path] = None) -> str:
-    """For her per-turn prompt, while the hold is on; "" when it's off."""
+    """For her per-turn prompt: the hold, or writes waiting for her; "" when neither."""
     try:
         st = state(data_dir)
-        if not st.get("on"):
-            return ""
         n = len(held(data_dir))
+        if not st.get("on"):
+            # Off, writes can still wait for her: the ones review_first() queued.
+            return (f"## SELF-MODEL WRITES WAITING\n\n{n} write(s) to my self-model are waiting "
+                    f"for my review (held_self_model_writes); none apply until I say so.") if n else ""
     except Exception as e:
         logger.warning(f"[self_model_hold] prompt line: {e}")
         return ""

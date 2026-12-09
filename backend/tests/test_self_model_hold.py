@@ -246,3 +246,35 @@ def test_migration_adds_written_by_to_an_old_database():
     for table in ("opinions", "growth_edges"):
         cols = {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}
         assert {"written_by", "written_by_site"} <= cols
+
+
+# --- review_first: her terms for reflection and research integration (2026-12-09) ---
+
+def test_review_first_holds_a_write_with_the_hold_off(sm):
+    assert not H.is_held()
+    before = _obs_count(sm)
+    with H.review_first():
+        obs = sm.add_observation("I circle back to unfinished thoughts.", "pattern")
+    assert not obs and obs.id is None          # a HeldWrite: falsy, fields read None
+    assert _obs_count(sm) == before
+    [entry] = H.held()
+    assert entry["method"] == "add_observation"
+    assert "waiting for my review" in H.prompt_line()
+    H.apply(["all"])
+    assert _obs_count(sm) == before + 1 and H.prompt_line() == ""
+
+
+def test_outside_review_first_writes_apply_as_before(sm):
+    with H.review_first():
+        pass
+    sm.add_observation("Plain write.", "pattern")
+    assert H.held() == []
+
+
+def test_both_runners_integrate_inside_review_first():
+    import inspect
+    import research_session_runner, solo_reflection_runner
+    for mod in (solo_reflection_runner, research_session_runner):
+        src = inspect.getsource(mod)
+        i = src.index("await self._integrate_session_into_self_model(")
+        assert "with review_first():" in src[i - 200:i], mod.__name__
