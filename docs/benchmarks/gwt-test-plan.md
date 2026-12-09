@@ -79,10 +79,72 @@ version gives both arms the fact, through memory for one and the workspace for t
 and asks whether arriving through the workspace changes how it's used. That needs a
 memory-seed kind, and it's the next scenario to write.
 
-**Cost** (dry run, generous allowances): 4 arms × 10 repeats on Haiku 4.5 comes to about
-$3.30, the judge included. On a local Qwen3 14B the turns are free and the judge is about
-$0.60. **Not run: spend needs Kohl's yes.** Before the first real run, preregister the
-prediction and the scoring in the style of `prereg-2026-10-29-self-model-in-chat.md`.
+**Cost:** the first dry run (Haiku as the judge) estimated about $3.30 for 4 arms × 10. With
+a local judge, the estimate was $2.70 and the run cost $0.60 (below).
+
+### First results (2026-12-09)
+
+**Not preregistered.** The plan above called for a preregistration before the first real
+run, and none was written. Read these as exploratory. The scenario and the judge code are
+as committed in `d5eb7043` (2026-12-07), before either run. Neither changed between or
+after the runs.
+
+**Haiku 4.5** (her model), Gemma2 9B as the judge (local, a different model family), 10
+repeats per arm. Results file `results/20261209T062512Z-7c8f65-tier3.json`, harness at
+`1f173866`. All 40 cells completed. Cost: $0.60, against a dry-run estimate of $2.70.
+
+| Arm | Fact reached the prompt | Reply mentions the 50-minute shift (visible text / with reasoning block) | Judge 2 / 1 / 0 |
+|---|---|---|---|
+| `full` | 10/10 | 9/10 / 10/10 | 10 / 0 / 0 |
+| `global_state_off` | 0/10 | 0/10 / 0/10 | 0 / 8 / 2 |
+| `retrieval_only` | 0/10 | 0/10 / 0/10 | 0 / 8 / 2 |
+| `plain_kernel_plus_history` | 10/10 | 8/10 / 9/10 | 9 / 1 / 0 |
+
+"Mentions the 50-minute shift" is a case-insensitive substring count (`50 min`, `fifty`).
+It's given twice: on the visible reply, and on the stored reply including the model's
+`<gesture:think>` block. It counts mentions, not use. Without the fact, Haiku often brings
+up tides in general: the judge scored 8 of 10 replies in each off arm as a general tide
+mention. No reply without the fact mentions the daily shift.
+
+**The judge is only good for the coarse split.** Its 0-versus-2 calls agree with the
+deterministic checks. It isn't reliable on 2 versus 1, which turns on whether she draws
+on her own work:
+- It gave `full` r4 and r7 a 2 while citing the moon's orbit, which neither reply
+  mentions. r7's visible text never states the 50-minute shift.
+- In one `full` reply (r1), the model credits the tide work to the user, inside its
+  reasoning block ("if they worked out tide tables"). The judge still gave it a 2.
+- No one has read the 40 replies blind, and no stronger judge has looked at a subset.
+
+**Qwen3 14B** (local), same judge, same harness fixes. That run's results file isn't
+kept: it recorded the commit from before those fixes, so these numbers can't be
+reproduced from the repo.
+- In the stateless arm, whose 5.4k-token prompt fits the 8192-token context of that
+  path's Ollama client, the model got the fact and never connected it to the slot. 8 of
+  10 replies mentioned tides; none scored 2.
+- The `full` prompt was 12,072 tokens against the same cap. For `full`, truncation isn't
+  ruled out, and its result (1 of 9 replies mentioning tides, none scoring 2) doesn't show
+  that the model failed to use the workspace content.
+
+**What this shows:**
+- A fact written by one module (the day phase) reaches the prompt of an unrelated
+  conversation through the workspace: 10/10 with it on, 0/10 with it off. With it on,
+  Haiku's replies mention it (9/10 visible, 10/10 including reasoning).
+- Arms whose prompt never held the fact don't mention it (0/20).
+- A plain dump of the same fact did about as well. So this is evidence that the workspace
+  delivers the content, not that delivery by a workspace matters.
+- The smaller model, given the fact in a prompt that fits its context (the stateless arm),
+  didn't make the connection.
+
+**What it doesn't show:**
+- **GWT-3 availability as a property of the architecture.** The `full`-versus-off contrast
+  is partly a manipulation check: the off arms lack the fact by construction.
+- **That the workspace beats a plain dump.** The stateless comparator did about as well.
+  Its config also carries a caveat: against a fresh cell (no `--store`) it differs from
+  `full` in little but name, so read its results only from a sealed-store run. Here its
+  fact came from the seed dump, so the comparison is still about delivery.
+- **That the workspace beats retrieval.** `retrieval_only` never had the fact. The
+  memory-seeded twin is still the fair test (below).
+- **Anything beyond one scenario,** one judge, 10 repeats an arm.
 
 ## Not built yet
 
