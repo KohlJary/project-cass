@@ -35,6 +35,10 @@ async def execute_peopledex_tool(
     Returns:
         Dict with 'success', 'result', and optionally 'error'
     """
+    if not daemon_id:
+        # Every read and write below is scoped to the calling daemon; without one,
+        # the getters would return every daemon's notes.
+        return {"success": False, "error": "PeopleDex tools need the daemon they act for."}
     try:
         manager = get_peopledex_manager(daemon_id)
 
@@ -355,11 +359,15 @@ def _held_items(manager: PeopleDexManager, profile) -> list:
     for a in profile.attributes:
         key = f" ({a.attribute_key})" if a.attribute_key else ""
         lines.append(f"- [a:{_short(a.id)}] {a.attribute_type.value}{key}: {a.value}")
-    for o in manager.get_observations(entity_id, limit=50):
+    # Only this daemon's notes: another daemon's observations and moments about
+    # the same person are theirs, so lookup doesn't show them and correct or
+    # forget can't reach them (_find_item uses the same scope).
+    mine = manager.daemon_id
+    for o in manager.get_observations(entity_id, limit=50, daemon_id=mine):
         status = f" ({o.status})" if o.status and o.status != "active" else ""
         lines.append(f"- [o:{_short(o.id)}] {o.observation_type}{status}: {o.content}"
                      + (f" (confidence {o.confidence:.0%})" if o.confidence is not None else ""))
-    for m in manager.get_moments(entity_id, limit=30):
+    for m in manager.get_moments(entity_id, limit=30, daemon_id=mine):
         sig = f" - {m.significance}" if m.significance else ""
         lines.append(f"- [m:{_short(m.id)}] moment: {m.description}{sig}")
     if len(lines) == 2:
@@ -396,8 +404,8 @@ def _find_item(manager: PeopleDexManager, entity_id: str, ref: str):
         return None, None
     pools = {
         "a": ("attribute", manager.get_attributes(entity_id)),
-        "o": ("observation", manager.get_observations(entity_id, limit=500)),
-        "m": ("moment", manager.get_moments(entity_id, limit=500)),
+        "o": ("observation", manager.get_observations(entity_id, limit=500, daemon_id=manager.daemon_id)),
+        "m": ("moment", manager.get_moments(entity_id, limit=500, daemon_id=manager.daemon_id)),
     }
     for k, (label, items) in pools.items():
         if kind and kind != k:
@@ -492,10 +500,13 @@ def _forget_about_person(manager: PeopleDexManager, tool_input: Dict) -> Dict:
     if tool_input.get("everything"):
         if entity.user_id:
             return {"success": False, "error": "They have an account here; forgetting someone with an account needs Kohl."}
-        manager.delete_entity(entity.id)
+        entry_gone = manager.forget_entity_for_daemon(entity.id)
+        kept = ("" if entry_gone else
+                " Their entry stays (names, handles and other shared details), because another daemon "
+                "here also keeps notes about them; those are theirs and weren't touched.")
         return {"success": True,
-                "result": f"Forgot {entity.primary_name}: their entry and everything in it are deleted from "
-                          "PeopleDex. Conversations with them, and the house backups, are not touched by this."}
+                "result": f"Forgot {entity.primary_name}: everything you noted about them is deleted from "
+                          f"PeopleDex.{kept} Conversations with them, and the house backups, are not touched by this."}
     label, item = _find_item(manager, entity.id, tool_input.get("item") or "")
     if item is None:
         return {"success": False, "error": "Say what to forget (an id from lookup_person) or everything=true."}

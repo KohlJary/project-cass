@@ -99,3 +99,70 @@ def test_keeping_tools_are_routable_and_guarded():
     for n in ("note_about_person", "correct_person", "merge_people", "forget_about_person"):
         assert n in names and TOOL_REGISTRY[n] == "peopledex"
     assert "text" in SESSION_GUARDED_FIELDS["note_about_person"]
+
+
+# What one daemon keeps about a person is hers: another daemon's lookup,
+# correct and forget can't see or touch it (ChatGPT's PeopleDex read, 2026-12-08).
+
+def _two_daemons_on_one_person(daemon_id):
+    from database.daemon import get_or_create_daemon
+    other = get_or_create_daemon("solenne", name="Solenne")
+    oid = _id(run(other, "note_about_person", name="Ilse", kind="observation", text="Solenne's note: Ilse hums."), "o")
+    mid = _id(run(other, "note_about_person", name="Ilse", kind="moment", text="Solenne's moment with Ilse."), "m")
+    run(daemon_id, "note_about_person", name="Ilse", kind="observation", text="My note: Ilse bakes.")
+    return other, oid, mid
+
+
+def test_lookup_shows_only_this_daemons_notes(daemon_id):
+    other, _, _ = _two_daemons_on_one_person(daemon_id)
+    mine = run(daemon_id, "lookup_person", name="Ilse")["result"]
+    assert "My note: Ilse bakes." in mine
+    assert "Solenne's" not in mine
+    assert "Solenne's note: Ilse hums." in run(other, "lookup_person", name="Ilse")["result"]
+
+
+def test_correct_and_forget_cant_reach_another_daemons_notes(daemon_id):
+    other, oid, mid = _two_daemons_on_one_person(daemon_id)
+    assert not run(daemon_id, "correct_person", name="Ilse", item=oid, new_text="rewritten")["success"]
+    assert not run(daemon_id, "correct_person", name="Ilse", item=oid, resolution="closed")["success"]
+    assert not run(daemon_id, "forget_about_person", name="Ilse", item=oid)["success"]
+    assert not run(daemon_id, "forget_about_person", name="Ilse", item=mid)["success"]
+    theirs = run(other, "lookup_person", name="Ilse")["result"]
+    assert "Solenne's note: Ilse hums." in theirs and "Solenne's moment with Ilse." in theirs
+
+
+def test_forgetting_everything_leaves_another_daemons_notes(daemon_id, pdx):
+    other, _, _ = _two_daemons_on_one_person(daemon_id)
+    r = run(daemon_id, "forget_about_person", name="Ilse", everything=True)
+    assert r["success"] and "another daemon" in r["result"]
+    assert "My note" not in run(daemon_id, "lookup_person", name="Ilse")["result"]
+    assert "Solenne's note: Ilse hums." in run(other, "lookup_person", name="Ilse")["result"]
+    # Once the last daemon forgets them, the entry goes.
+    r = run(other, "forget_about_person", name="Ilse", everything=True)
+    assert r["success"] and "another daemon" not in r["result"]
+    assert pdx.find_entities("Ilse") == []
+
+
+def test_a_retired_statement_leaves_the_prompt(pdx):
+    e = pdx.find_or_create_by_name("Oren")
+    pdx.add_observation(e.id, "identity_statement", "Oren is a beekeeper.")
+    gone = pdx.add_observation(e.id, "identity_statement", "Oren is a pilot.")
+    pdx.update_observation(gone.id, status="resolved", resolution="Removed")
+    ctx = pdx.get_relational_context(e.id)
+    assert "Oren is a beekeeper." in ctx
+    assert "Oren is a pilot." not in ctx
+
+
+def test_older_notes_arent_crowded_out_by_a_run_of_another_kind(pdx):
+    e = pdx.find_or_create_by_name("Pia")
+    pdx.add_observation(e.id, "identity_statement", "Pia is a cellist.")
+    pdx.add_observation(e.id, "general", "Pia likes tea.")
+    for i in range(120):
+        pdx.add_observation(e.id, "to_raise" if i % 2 else "growth_observation", f"Pia note {i}.")
+    ctx = pdx.get_relational_context(e.id)
+    assert "Pia is a cellist." in ctx and "Pia likes tea." in ctx
+
+
+def test_tools_refuse_without_a_daemon():
+    r = asyncio.run(execute_peopledex_tool("lookup_person", {"name": "anyone"}, ""))
+    assert not r["success"]

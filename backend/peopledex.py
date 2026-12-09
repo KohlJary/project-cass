@@ -570,6 +570,42 @@ class PeopleDexManager:
 
         return deleted
 
+    # Tables whose rows belong to one daemon (daemon_id NOT NULL, except facts,
+    # where NULL means shared).
+    _DAEMON_TABLES = ("peopledex_observations", "peopledex_moments",
+                      "peopledex_relationship_patterns", "peopledex_mutual_shaping",
+                      "peopledex_relationship_meta", "peopledex_facts")
+
+    def forget_entity_for_daemon(self, entity_id: str) -> bool:
+        """Delete this daemon's notes about an entity; delete the entity only if
+        no other daemon keeps notes about it.
+
+        The entity row cascades to every relational table, so deleting it
+        outright would also delete what other daemons keep about the person.
+        Returns True if the entity itself was deleted.
+        """
+        if not self.daemon_id:
+            raise ValueError("forget_entity_for_daemon needs a daemon_id")
+        entity = self.get_entity(entity_id)
+        # One transaction: a note another daemon writes in between can't be
+        # caught by the entity's cascade.
+        with get_db() as conn:
+            for table in self._DAEMON_TABLES:
+                conn.execute(f"DELETE FROM {table} WHERE entity_id = ? AND daemon_id = ?",
+                             (entity_id, self.daemon_id))
+            others = sum(conn.execute(
+                f"SELECT COUNT(*) FROM {table} WHERE entity_id = ? AND daemon_id IS NOT NULL",
+                (entity_id,)).fetchone()[0] for table in self._DAEMON_TABLES)
+            deleted = not others and conn.execute(
+                "DELETE FROM peopledex_entities WHERE id = ?", (entity_id,)).rowcount > 0
+        if deleted and entity:
+            self._emit_event("peopledex.entity_deleted", {
+                "entity_id": entity_id,
+                "entity_type": entity.entity_type.value,
+                "primary_name": entity.primary_name,
+            })
+        return bool(deleted)
+
     def link_user_to_entity(self, user_id: str, entity_id: str) -> bool:
         """Link an existing entity to a user."""
         with get_db() as conn:
@@ -1001,6 +1037,7 @@ class PeopleDexManager:
         status: Optional[str] = None,
         limit: int = 100,
         daemon_id: Optional[str] = None,
+        type_prefix: Optional[str] = None,
     ) -> List[Observation]:
         """
         Get observations for an entity.
@@ -1022,6 +1059,11 @@ class PeopleDexManager:
             if observation_type:
                 query += " AND observation_type = ?"
                 params.append(observation_type)
+
+            if type_prefix:
+                # The type itself, or "<prefix>_<anything>" ("general", "general_interest").
+                query += " AND (observation_type = ? OR substr(observation_type, 1, ?) = ?)"
+                params.extend([type_prefix, len(type_prefix) + 1, type_prefix + "_"])
 
             if status:
                 query += " AND status = ?"
@@ -1219,7 +1261,17 @@ class PeopleDexManager:
 
         # Identity statements and values
         if include_observations:
-            observations = self.get_observations(entity_id, daemon_id=daemon, limit=max_observations)
+            # Active ones only (user_model retires a statement by resolving it
+            # "Removed" or "Replaced"), fetched per type so a run of recent
+            # notes of one kind can't crowd out older ones of another.
+            observations = []
+            for obs_type in ("identity_statement", "value", "communication_style",
+                             "growth_observation", "open_question"):
+                observations += self.get_observations(entity_id, observation_type=obs_type,
+                                                      status="active", daemon_id=daemon,
+                                                      limit=max_observations)
+            observations += self.get_observations(entity_id, type_prefix="general", status="active",
+                                                  daemon_id=daemon, limit=max_observations)
 
             # Group by type
             identity_stmts = [o for o in observations if o.observation_type == "identity_statement"]
