@@ -462,6 +462,14 @@ class AppDriver:
                     out[t] = conn.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
                 except Exception:
                     out[t] = None
+        # Writes queued in her self-model hold count too: hers has been on in her
+        # store since 2026-11-29, and reflection integration always queues
+        # (review_first). Counting rows alone read 0 for every arm.
+        try:
+            import self_model_hold
+            out["held_writes"] = len(self_model_hold.held())
+        except Exception:
+            out["held_writes"] = None
         return out
 
     # --- reading state -----------------------------------------------------
@@ -499,6 +507,11 @@ class AppDriver:
                         continue
                     out[t] = [list(r) for r in conn.execute(
                         f"SELECT {cols} FROM {t} WHERE rowid > ? ORDER BY rowid", (start[t],)).fetchall()]
+            held_start = getattr(self, "_counts_at_start", {}).get("held_writes")
+            if held_start is not None:
+                import self_model_hold
+                out["held_writes"] = [[e.get("method"), e.get("args"), e.get("kwargs")]
+                                      for e in self_model_hold.held()[held_start:]]
             return out
         if kind == "recall":
             return list(self._recall_log)

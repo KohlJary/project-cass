@@ -278,3 +278,17 @@ def test_both_runners_integrate_inside_review_first():
         src = inspect.getsource(mod)
         i = src.index("await self._integrate_session_into_self_model(")
         assert "with review_first():" in src[i - 200:i], mod.__name__
+
+
+def test_the_benchmark_probe_counts_held_writes(sm):
+    """Her store has its hold on, so the autonomy probe counted 0 new rows in
+    every arm (Part B smoke, 2026-12-09). Held writes are counted now."""
+    from benchmarks.drivers import AppDriver
+    d = AppDriver.__new__(AppDriver)
+    d._counts_at_start = d._self_model_counts()
+    d._rowids_at_start = d._max_rowids()
+    with H.review_first():
+        sm.add_observation("I return to questions I left open.", "pattern")
+    assert d.probe({"probe": "self_model_delta"})["held_writes"] == 1
+    [w] = d.probe({"probe": "self_model_new"})["held_writes"]
+    assert w[0] == "add_observation"
