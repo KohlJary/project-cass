@@ -303,7 +303,8 @@ async def project_forward(request: ProjectForwardRequest) -> dict:
         projected_needs.apply_decay(hours=hours_per_increment)
 
         # Apply coupling
-        affect_delta, need_delta = dynamics.apply_coupling(projected_affect, projected_needs)
+        affect_delta, need_delta = dynamics.apply_coupling(projected_affect, projected_needs,
+                                                           hours=hours_per_increment)
         projected_affect.apply_delta(affect_delta)
         projected_needs.apply_delta(need_delta)
 

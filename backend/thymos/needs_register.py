@@ -51,11 +51,14 @@ class NeedsRegister:
         """Apply a delta to affected needs."""
         delta.apply_to(self.state)
 
-    def apply_decay(self, hours: Optional[float] = None) -> None:
+    def apply_decay(self, hours: Optional[float] = None,
+                    rate_scale: Optional[dict[str, float]] = None) -> None:
         """
         Apply time-based decay to all needs.
 
         If hours is not provided, calculates based on time since last decay.
+        rate_scale multiplies a need's decay rate by name (the runner halves
+        cognitive_rest's at night); needs not named decay at their full rate.
         """
         now = datetime.now()
 
@@ -71,7 +74,7 @@ class NeedsRegister:
             return
 
         for need in self.state.all_needs():
-            decay_amount = need.decay_rate * elapsed
+            decay_amount = need.decay_rate * elapsed * (rate_scale or {}).get(need.name, 1.0)
             need.current = max(0.0, need.current - decay_amount)
 
         self.last_decay_time = now

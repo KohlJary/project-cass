@@ -49,7 +49,7 @@ Status of each configured reaction. "Fires" means some live code path emits that
 | `creative.started` / `creative.completed` | **no** | nothing; creative TASKs (`creative.compose_music`, `creative.generate_image`) emit nothing | 1 (add emit) |
 | `task.failed` | **via alias** (1a) | `scheduler.task_failed` (`scheduler/core.py`), `session.failed` (`session_runner.py`) | |
 | `complex.task.started` / `.completed` | **no** | `scheduler.task_completed`, `session.completed`, `goal.completed` are candidates | 1 (decide mapping) |
-| `idle.period` | **no** | nothing | 1 (add emit) |
+| `idle.period` | yes, `shadow_runner._apply_idle_recovery` (on the tick, 2026-12-09) | Applied once per 30 minutes with no `conversation.*` / message event, straight into the runner, not onto the bus | |
 | `autonomous.action` | **no** | nothing | 1 (add emit) |
 | `value.conflict` | **no** | `coherence.*` (`coherence_monitor.py`, `f"coherence.{warning_type}"`) | 1 or 4 |
 | `value.aligned` | **no** | nothing | 4 (needs appraisal) |

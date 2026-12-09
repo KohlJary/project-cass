@@ -566,7 +566,7 @@ class TestEndToEndFlows:
 
         # Simulate need depleted event - note: need_name, not need
         event_data = {
-            'need_name': 'cognitive_rest',
+            'need_name': 'social_connection',
             'current': 0.2,
             'threshold': 0.3,
         }
@@ -576,8 +576,41 @@ class TestEndToEndFlows:
         # Verify goal was created
         mock_manager.create_goal.assert_called_once()
         call_kwargs = mock_manager.create_goal.call_args[1]
-        assert 'cognitive' in call_kwargs['title'].lower() or 'fatigue' in call_kwargs['title'].lower()
+        assert 'connection' in call_kwargs['title'].lower()
         assert call_kwargs['goal_type'] == 'need_driven'
+        mock_manager.approve_goal.assert_called_once()
+
+    @pytest.mark.asyncio
+    async def test_rest_goal_waits_for_urgent_and_is_only_proposed(self, test_daemon_id, mock_state_bus):
+        """cognitive_rest: need.depleted (below 0.60) makes no goal; need.urgent
+        (below 0.25) makes one, left proposed rather than auto-approved."""
+        from goal_orchestrator import GoalOrchestrator
+
+        mock_manager = Mock()
+        mock_manager.list_goals.return_value = []
+        mock_goal = Mock()
+        mock_goal.id = 'rest-goal-1'
+        mock_manager.create_goal.return_value = mock_goal
+
+        orchestrator = GoalOrchestrator(
+            daemon_id=test_daemon_id,
+            goal_manager=mock_manager,
+            state_bus=mock_state_bus,
+            thymos=None,
+            grimoire=None,
+        )
+
+        await orchestrator._handle_need_depleted(
+            'need.depleted', {'need_name': 'cognitive_rest', 'current': 0.55, 'threshold': 0.25})
+        mock_manager.create_goal.assert_not_called()
+
+        await orchestrator._handle_need_depleted(
+            'need.urgent', {'need_name': 'cognitive_rest', 'current': 0.2, 'threshold': 0.25})
+        mock_manager.create_goal.assert_called_once()
+        call_kwargs = mock_manager.create_goal.call_args[1]
+        assert 'fatigue' in call_kwargs['title'].lower()
+        assert call_kwargs['priority'] == 'P1'
+        mock_manager.approve_goal.assert_not_called()
 
     @pytest.mark.asyncio
     async def test_affect_triggered_goal(self, test_daemon_id, mock_state_bus):

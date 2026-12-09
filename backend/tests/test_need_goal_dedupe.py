@@ -75,3 +75,16 @@ def test_handing_out_one_retires_the_backlog_for_that_need_only():
     assert n == 129 and goals.goals["s0"].status == "approved"
     assert goals.goals["c1"].status == "approved"
     assert "dedupe bug" in goals.abandoned["s5"]
+
+
+@pytest.mark.unit
+def test_a_proposed_rest_goal_blocks_the_next():
+    """cognitive_rest's goal isn't auto-approved (fix/thymos-rest-recovery), so a
+    proposal waiting for approval must still count as the open goal."""
+    goals = _Goals()
+    o = _orch(goals)
+    asyncio.run(o._handle_need_depleted("need.urgent", {"need_name": "cognitive_rest", "urgent": True}))
+    o._need_cooldowns.clear()
+    asyncio.run(o._handle_need_depleted("need.urgent", {"need_name": "cognitive_rest", "urgent": True}))
+    assert len(goals.created) == 1
+    assert goals.created[0].status == "proposed"

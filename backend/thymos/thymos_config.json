@@ -453,6 +453,7 @@
   },
 
   "coupling": {
+    "_comment": "Rule effects times strength are per minute of elapsed time; the tick scales them by the minutes it covers (a 60s tick applies them once). At 0.1, high_fatigue is -0.18 cognitive_rest an hour. Coupling runs on the tick only, not per event.",
     "strength": 0.1,
     "rules": {
       "high_anxiety": {

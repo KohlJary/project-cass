@@ -23,6 +23,7 @@ SAFETY CONTROLS:
 
 import asyncio
 import logging
+import time
 from collections import deque
 from datetime import datetime, timezone
 from typing import Any, Optional, List, Dict
@@ -76,6 +77,33 @@ def thymos_kill_switch(enabled: bool) -> bool:
 def is_thymos_enabled() -> bool:
     """Check if Thymos is globally enabled."""
     return THYMOS_ENABLED
+
+
+# Rest recovery (fix/thymos-rest-recovery, 2026-12-09)
+# With no conversation for this long, each further stretch of this length
+# applies one idle.period (thymos_config.json: +0.1 cognitive_rest, -0.1
+# fatigue). Nothing emitted idle.period before.
+IDLE_PERIOD_MINUTES = 30.0
+# cognitive_rest decays at this fraction of its rate in the night day phase.
+NIGHT_REST_DECAY_SCALE = 0.5
+# Needs that emit need.urgent when they cross their threshold after already
+# being below preferred. Before this, need.urgent fired only if a need was
+# already urgent when it first dipped below preferred, which gradual decay
+# almost never does, so need.urgent effectively never fired. cognitive_rest's
+# goal now waits for need.urgent (goal_orchestrator.py), so it needs this. The
+# other needs likely want it too; left unchanged here so their goals keep
+# their current behaviour until Kohl decides.
+URGENT_ON_CROSSING_NEEDS = frozenset({"cognitive_rest"})
+
+
+def _is_night() -> bool:
+    """Whether it's the night day phase now, on the tracker's own clock and
+    windows (scheduling/day_phase.py). False if that can't be told."""
+    try:
+        from scheduling.day_phase import DayPhase, DayPhaseTracker
+        return DayPhaseTracker().get_phase_for_time() == DayPhase.NIGHT
+    except Exception:
+        return False
 
 
 class ThymosRunner:
@@ -162,6 +190,13 @@ class ThymosRunner:
 
         # Track previously depleted needs to avoid duplicate events
         self._depleted_needs: set[str] = set()
+        self._urgent_needs: set[str] = set()
+
+        # Idle recovery: when a conversation event last came in (monotonic
+        # seconds), and how many idle periods this quiet stretch has applied.
+        self._clock = time.monotonic
+        self._last_conversation_at: float = self._clock()
+        self._idle_periods_applied = 0
         self._high_affects: set[str] = set()
 
         # Affect thresholds for events
@@ -355,6 +390,8 @@ class ThymosRunner:
             if need.is_below_preferred() and not was_depleted:
                 self._depleted_needs.add(need_name)
                 event_type = "need.urgent" if need.is_urgent() else "need.depleted"
+                if need.is_urgent():
+                    self._urgent_needs.add(need_name)
                 self._emit_need_event(
                     event_type,
                     need_name,
@@ -362,10 +399,21 @@ class ThymosRunner:
                     need.threshold,
                 )
 
+            # Already depleted, and now urgent too
+            elif (was_depleted and need.is_urgent() and need_name in URGENT_ON_CROSSING_NEEDS
+                  and need_name not in self._urgent_needs):
+                self._urgent_needs.add(need_name)
+                self._emit_need_event("need.urgent", need_name, need.current, need.threshold)
+
             # Check if need recovered
             elif not need.is_below_preferred() and was_depleted:
                 self._depleted_needs.discard(need_name)
                 # Could emit a need.recovered event here if needed
+
+            # Re-arm need.urgent once the need is clear of its threshold
+            # (a small margin, so it can't flap at the line)
+            if need_name in self._urgent_needs and need.current >= need.threshold + 0.05:
+                self._urgent_needs.discard(need_name)
 
     def _check_and_emit_affect_events(self) -> None:
         """Check affect states and emit events for threshold crossings."""
@@ -468,25 +516,27 @@ class ThymosRunner:
 
     async def tick(self) -> None:
         """
-        Apply time-based decay and coupling.
+        Apply time-based decay, coupling and idle recovery.
 
         Called periodically by the tick loop.
         """
-        import time
-
         # Calculate hours since last decay
         hours = self.tick_interval / 3600.0
 
         # Apply decay to affects (drift toward baseline)
         self.affect.apply_decay(hours=hours)
 
-        # Apply decay to needs
-        self.needs.apply_decay(hours=hours)
+        # Apply decay to needs (rest drains at half speed at night)
+        night = {"cognitive_rest": NIGHT_REST_DECAY_SCALE} if _is_night() else None
+        self.needs.apply_decay(hours=hours, rate_scale=night)
 
-        # Apply coupling
-        affect_delta, need_delta = self.dynamics.apply_coupling(self.affect, self.needs)
+        # Apply coupling, for the time this tick covers (the only place it runs)
+        affect_delta, need_delta = self.dynamics.apply_coupling(self.affect, self.needs, hours=hours)
         self.affect.apply_delta(affect_delta)
         self.needs.apply_delta(need_delta)
+
+        # Rest while nobody's talking
+        await self._apply_idle_recovery()
 
         # Auto-care: simulate addressing urgent needs (shadow mode)
         if self.auto_care_enabled:
@@ -512,6 +562,22 @@ class ThymosRunner:
 
         # Save state
         await self._save_state()
+
+    def _note_conversation(self) -> None:
+        """A conversation event came in: the quiet stretch, if any, is over."""
+        self._last_conversation_at = self._clock()
+        self._idle_periods_applied = 0
+
+    async def _apply_idle_recovery(self) -> None:
+        """One idle.period for each full IDLE_PERIOD_MINUTES with no
+        conversation, applied as each one completes. The first lands once
+        the quiet has lasted IDLE_PERIOD_MINUTES."""
+        idle_minutes = (self._clock() - self._last_conversation_at) / 60.0
+        due = int(idle_minutes // IDLE_PERIOD_MINUTES)
+        while self._idle_periods_applied < due:
+            self._idle_periods_applied += 1
+            await self.process_event("idle.period", {
+                "source": "thymos", "idle_minutes": round(idle_minutes, 1)})
 
     async def _apply_auto_care(self, current_time: float) -> None:
         """
@@ -629,10 +695,13 @@ class ThymosRunner:
             self.affect.apply_delta(affect_delta)
             self.needs.apply_delta(need_delta)
 
-        # Apply coupling after event
-        coupling_affect, coupling_need = self.dynamics.apply_coupling(self.affect, self.needs)
-        self.affect.apply_delta(coupling_affect)
-        self.needs.apply_delta(coupling_need)
+        # A conversation is going on: idle recovery waits for the next quiet
+        if event_type.startswith("conversation.") or {"message.received", "message.sent"} & set(resolved):
+            self._note_conversation()
+
+        # (Coupling runs on the tick only, scaled by time. It also ran here,
+        # after every bus event of any kind, which made a busy conversation
+        # run it many times a minute; see AffectNeedDynamics.apply_coupling.)
 
         # Update felt state
         self.current_felt_state = self.felt_state_gen.summarize(self.affect, self.needs)

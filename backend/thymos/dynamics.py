@@ -19,6 +19,9 @@ from .config import get_config, SelfCareActionConfig
 
 logger = logging.getLogger(__name__)
 
+# Coupling effects in thymos_config.json are per minute of elapsed time.
+MINUTES_PER_HOUR = 60.0
+
 
 @dataclass
 class EventMapping:
@@ -140,10 +143,25 @@ class AffectNeedDynamics:
     def apply_coupling(
         self,
         affect: AffectVector,
-        needs: NeedsRegister
+        needs: NeedsRegister,
+        hours: float | None = None,
     ) -> tuple[AffectDelta, NeedDelta]:
         """
         Apply affect-need coupling rules from config.
+
+        A rule's effect (times coupling strength) is a rate per minute of
+        elapsed time: the amount one 60-second tick applied when coupling ran
+        once per tick. `hours` is the time this step covers, and the effect is
+        scaled by hours * 60, so a 60s tick applies exactly what it always
+        did and a longer or shorter step applies its share. At strength 0.1,
+        high_fatigue's -0.03 is -0.18 cognitive_rest per hour.
+
+        Coupling used to run once per tick and again after every bus event,
+        unscaled, so a busy conversation (many events a minute) ran it many
+        times a minute and the high_fatigue / low_cognitive_rest loop pinned
+        rest at 0 and fatigue at 1. It now runs only on the tick.
+
+        hours=None applies one minute's worth (the old per-call amount).
 
         Returns (affect_delta, need_delta) from coupling.
         """
@@ -178,8 +196,8 @@ class AffectNeedDynamics:
 
             # Apply effects if triggered
             if triggered:
-                # Scale by coupling strength
-                s = self.coupling_strength
+                # Scale by coupling strength and elapsed minutes
+                s = self.coupling_strength * (1.0 if hours is None else hours * MINUTES_PER_HOUR)
 
                 # Apply affect effects
                 for affect_name, effect in rule.affect_effects.items():

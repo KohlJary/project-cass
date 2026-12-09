@@ -58,7 +58,13 @@ NEED_TO_GOAL_MAPPING: Dict[str, Dict[str, Any]] = {
         "title": "Address cognitive fatigue",
         "action": "scheduler.defer_complex",
         "spell": "care.cognitive_rest",
-        "auto_approve": True,
+        # Only when rest is urgent (need.urgent, below its 0.25 threshold), and
+        # proposed rather than auto-approved. On need.depleted (below 0.60) it
+        # made and approved one about six times a day while rest sat at 0.6-0.7
+        # (fix/thymos-rest-recovery). Idle recovery, auto-care below 0.3 and
+        # the cognitive_rest spell below 0.25 restore rest without a goal.
+        "urgent_only": True,
+        "auto_approve": False,
         "description": "Cognitive rest is depleted - defer complex tasks and enter rest mode.",
     },
     "social_connection": {
@@ -350,6 +356,11 @@ class GoalOrchestrator:
             logger.warning(f"Need depleted event missing need_name: {data}")
             return
 
+        is_urgent = bool(data.get("urgent")) or event_type == "need.urgent"
+        if NEED_TO_GOAL_MAPPING.get(need_name, {}).get("urgent_only") and not is_urgent:
+            logger.debug(f"Goal for {need_name} waits for need.urgent - skipping depletion")
+            return
+
         # Check cooldown
         if not self._check_need_cooldown(need_name):
             logger.debug(f"Goal for {need_name} on cooldown - skipping")
@@ -368,7 +379,6 @@ class GoalOrchestrator:
             return
 
         # Determine priority based on urgency
-        is_urgent = data.get("urgent", False)
         priority = Priority.P1 if is_urgent else Priority.P2
         urgency = Urgency.BLOCKING if is_urgent else Urgency.SOON
 
@@ -688,7 +698,11 @@ class GoalOrchestrator:
     # =========================================================================
 
     def _find_active_goal_for_need(self, need_name: str) -> Optional[Goal]:
-        """Find an open (approved or active) goal already addressing this need.
+        """Find an open (proposed, approved or active) goal already addressing this need.
+
+        Proposed counts too: a need whose goal isn't auto-approved
+        (cognitive_rest) would otherwise get a new proposal on every event
+        while the first waits for approval.
 
         Goals are matched by the need recorded in their context ("need:<name>",
         written since 2026-10-28), else by the mapping's title or action. The old
@@ -698,7 +712,7 @@ class GoalOrchestrator:
         duplicate, and the executor drained hundreds of them.
         """
         mapping = NEED_TO_GOAL_MAPPING.get(need_name) or {}
-        for status in [GoalStatus.APPROVED.value, GoalStatus.ACTIVE.value]:
+        for status in [GoalStatus.PROPOSED.value, GoalStatus.APPROVED.value, GoalStatus.ACTIVE.value]:
             goals = self.goal_manager.list_goals(
                 status=status,
                 goal_type=GoalType.NEED_DRIVEN.value,
