@@ -71,6 +71,10 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--price", action="append", default=[], metavar="MODEL=IN/OUT",
                      help="price for a model the table doesn't know, USD per million tokens")
     run.add_argument("--dry-run", action="store_true", help="print the plan and estimate; make no calls")
+    run.add_argument("--no-probe", action="store_true",
+                     help="start the whole batch at once (default: one cell per driver runs first, and the "
+                          "batch starts only if it errored nowhere, every check could run, the prompt was "
+                          "captured and the judge scored)")
     run.add_argument("--scratch", help="scratch root for cell data (default: a new temp dir)")
     run.add_argument("--results-dir", help="where results JSON goes (default docs/benchmarks/results)")
     run.add_argument("--no-page", action="store_true", help="don't regenerate the page")
@@ -209,7 +213,14 @@ def cmd_run(args) -> int:
     results_dir = Path(args.results_dir) if args.results_dir else report.RESULTS_DIR
     print(f"Scratch: {scratch}")
     run = run_plan(plan, SubprocessExecutor(scratch, store=args.store), judge, args.budget_usd,
-                   criteria=criteria_fingerprint(report.CRITERIA_DRAFT), store=store_meta)
+                   criteria=criteria_fingerprint(report.CRITERIA_DRAFT), store=store_meta,
+                   probe=not args.no_probe)
+    if run["status"] == "probe_failed":
+        # A broken harness isn't a result: it stays in scratch, off the page.
+        path = report.write_results(run, scratch / "results")
+        print(f"Probe failed; nothing was batched. Probe result: {path}")
+        print(f"Spent ${run['spent_usd']:.4f} of ${args.budget_usd:.2f}")
+        return 5
     path = report.write_results(run, results_dir)
     print(f"Results: {path}")
     if not args.no_page:

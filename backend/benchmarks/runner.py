@@ -307,10 +307,50 @@ def criteria_fingerprint(path: Path) -> dict:
             else str(path), "sha256": hashlib.sha256(text.encode()).hexdigest(), "adopted": adopted}
 
 
+def probe_problems(result: dict) -> List[str]:
+    """Why a finished cell shows the harness, not the model, is broken (empty = fine).
+
+    A failed check is a result; an errored or n/a check, an empty captured prompt
+    or a judge that couldn't score is the test not working (the first local GWT
+    batch, 2026-12-08: 30 cells dead at startup and prompt checks reading an
+    empty prompt, all found only after 40 cells had run).
+    """
+    problems = []
+    if result.get("status") != "completed":
+        problems.append(f"cell {result.get('status')}: {(result.get('error') or '')[:300]}")
+    for c in result.get("checks") or []:
+        if c.get("status") in ("error", "n/a"):
+            problems.append(f"check {c.get('id')} {c.get('status')}: {c.get('detail')}")
+    for t in result.get("turns") or []:
+        if t.get("prompt_chars") == 0:
+            problems.append(f"turn {t.get('id')}: the captured system prompt is empty")
+        if not (t.get("reply") or "").strip():
+            problems.append(f"turn {t.get('id')}: empty reply")
+    for r in result.get("rubric") or []:
+        if r.get("status") == "error":
+            problems.append(f"judge on {r.get('id')}: {r.get('reason')}")
+    return problems
+
+
+def probe_first(cells: List[Cell]) -> List[Cell]:
+    """The cells reordered so one per driver runs first (the app driver before
+    the plain one), the rest after in plan order."""
+    first, seen = [], set()
+    for cell in sorted(cells, key=lambda c: c.config.driver != "app"):
+        if cell.config.driver not in seen:
+            seen.add(cell.config.driver)
+            first.append(cell)
+    return first + [c for c in cells if c not in first]
+
+
 def run_plan(plan: Plan, executor: Callable, judge: Judge, cap_usd: float,
              criteria: Optional[dict] = None, log: Callable[[str], None] = print,
-             store: Optional[dict] = None) -> dict:
-    """Run every cell, then judge it. Stops starting cells once the cap is reached."""
+             store: Optional[dict] = None, probe: bool = True) -> dict:
+    """Run every cell, then judge it. Stops starting cells once the cap is reached.
+
+    With probe (the default) and more than one cell, one cell per driver runs
+    first and the batch starts only if none of them shows a broken harness
+    (probe_problems); otherwise the run stops with status "probe_failed"."""
     check_budget(plan, cap_usd)
     meter = Meter(cap_usd)
     metered_judge = MeteredJudge(judge, meter, plan.judge, plan.extra_prices)
@@ -336,7 +376,13 @@ def run_plan(plan: Plan, executor: Callable, judge: Judge, cap_usd: float,
         "cells": [],
         "status": "running",
     }
-    for cell in plan.cells:
+    cells = list(plan.cells)
+    probing = set()
+    if probe and len(cells) > 1:
+        cells = probe_first(cells)
+        probing = {c.cell_id for c in cells[:len({c.config.driver for c in cells})]}
+        log(f"probe: {', '.join(sorted(probing))} first; the batch starts only if they work")
+    for cell in cells:
         judge_reserve = 0.0
         if plan.judge and cell.scenario.rubric:
             i, o = ALLOWANCE["judge_item"]
@@ -370,12 +416,23 @@ def run_plan(plan: Plan, executor: Callable, judge: Judge, cap_usd: float,
                                  "detail": f"cell {result.get('status')}"} for c in cell.scenario.checks]
         result["rubric"] = score_cell(metered_judge, cell.scenario, result)
         run["cells"].append(result)
+        if cell.cell_id in probing:
+            problems = probe_problems(result)
+            if problems:
+                run["probe"] = {"cell_id": cell.cell_id, "problems": problems}
+                log(f"probe failed on {cell.cell_id}; the batch was not started:")
+                for p_ in problems:
+                    log(f"  - {p_}")
+                break
+            log(f"probe ok: {cell.cell_id}")
     run["spent_usd"] = round(meter.spent_usd, 6)
     run["finished_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
     statuses = {c["status"] for c in run["cells"]}
     if any(r.get("status") == "budget_stop" for c in run["cells"] for r in c.get("rubric") or []):
         statuses.add("budget_stop")
-    if statuses <= {"completed"}:
+    if run.get("probe"):
+        run["status"] = "probe_failed"
+    elif statuses <= {"completed"}:
         run["status"] = "completed"
     elif "budget_stop" in statuses:
         run["status"] = "budget_stop"

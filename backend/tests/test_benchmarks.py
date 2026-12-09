@@ -375,7 +375,7 @@ def test_budget_stop_mid_run_is_recorded_not_hidden(tmp_path):
     plan = _plan(ids=["recall_three_sessions", "tool_reminder"], judge=None)
     cap = plan.estimate.usd + 0.01
     run = runner.run_plan(plan, _stub_executor(lambda c: StubDriver(usd_per_turn=cap)), SkipJudge(),
-                          cap_usd=cap, log=lambda m: None)
+                          cap_usd=cap, log=lambda m: None, probe=False)
     assert run["status"] == "budget_stop"
     first, second = run["cells"]
     assert first["status"] == "budget_stop" and "stopped before step" in first["error"]
@@ -555,7 +555,7 @@ def test_errors_count_as_failures_in_tier3_means(tmp_path):
                     "turns": [], "checks": [], "probes": {}, "spent_usd": 0.0}
         return _stub_executor(drivers)(cell, spec, extra)
 
-    run = runner.run_plan(plan, executor, _FakeJudge(score=2), 50.0, log=lambda m: None)
+    run = runner.run_plan(plan, executor, _FakeJudge(score=2), 50.0, log=lambda m: None, probe=False)
     by_cfg = {c["config"]: c for c in run["cells"]}
     assert {r["status"] for r in by_cfg["self_context_off"]["rubric"]} == {"not_run"}
     page = report.render_page(3, [run])
@@ -583,7 +583,7 @@ def test_budget_stopped_cells_are_not_measured():
     plan = _plan(ids=["recall_three_sessions", "tool_reminder"], judge=None)
     cap = plan.estimate.usd + 0.01
     run = runner.run_plan(plan, _stub_executor(lambda c: StubDriver(usd_per_turn=cap)), SkipJudge(),
-                          cap_usd=cap, log=lambda m: None)
+                          cap_usd=cap, log=lambda m: None, probe=False)
     not_started = run["cells"][1]
     assert {c["status"] for c in not_started["checks"]} == {"not_run"}
     assert set(report.tally_checks([not_started])) == {"not_run"}
@@ -727,3 +727,48 @@ def test_the_tap_sees_the_legacy_ollama_chat_call(monkeypatch):
         assert asyncio.run(OllamaClient._call_ollama(object(), chain, [{"name": "t"}])) == "reply"
     assert OllamaClient._call_ollama is fake_call
     assert "tide tables" in _turn_capture(tap.calls)["system_prompt"]
+
+
+# One cell first, then the batch (Kohl, 2026-12-09: "run *one* iteration in
+# isolation, make sure test fucking works, then kick off batch").
+
+def test_a_broken_probe_stops_the_batch_before_it_starts():
+    plan = _plan(ids=["recall_three_sessions", "tool_reminder"])
+    started = []
+
+    def executor(cell, spec, extra):
+        started.append(cell.cell_id)
+        return {"cell_id": cell.cell_id, "config": cell.config.name, "status": "error",
+                "error": "driver failed to start: ANTHROPIC_API_KEY not set", "turns": [], "checks": []}
+    logs = []
+    run = runner.run_plan(plan, executor, SkipJudge(), cap_usd=50.0, log=logs.append)
+    assert run["status"] == "probe_failed" and len(started) == 1 < len(plan.cells)
+    assert "ANTHROPIC_API_KEY" in run["probe"]["problems"][0]
+    assert any("probe failed" in m for m in logs)
+
+
+def test_a_working_probe_lets_the_batch_run():
+    plan = _plan(ids=["recall_three_sessions", "tool_reminder"])
+    run = runner.run_plan(plan, _stub_executor(lambda c: StubDriver()), _FakeJudge(score=2),
+                          cap_usd=50.0, log=lambda m: None)
+    assert "probe" not in run and len(run["cells"]) == len(plan.cells)
+
+
+def test_probe_problems_names_what_a_dead_harness_looks_like():
+    ok = {"status": "completed", "checks": [{"id": "c", "status": "fail", "detail": "none of ['x']"}],
+          "turns": [{"id": "t", "reply": "hi", "prompt_chars": 900}], "rubric": [{"id": "r", "status": "scored"}]}
+    assert runner.probe_problems(ok) == []   # a failed check is a result, not a broken test
+    blind = dict(ok, turns=[{"id": "t", "reply": "hi", "prompt_chars": 0}])
+    assert "empty" in runner.probe_problems(blind)[0]
+    na = dict(ok, checks=[{"id": "c", "status": "n/a", "detail": "system prompt not captured"}])
+    assert "n/a" in runner.probe_problems(na)[0]
+    judged = dict(ok, rubric=[{"id": "r", "status": "error", "reason": "judge call failed"}])
+    assert "judge" in runner.probe_problems(judged)[0]
+
+
+def test_the_probe_runs_one_cell_per_driver_app_first():
+    plan = _plan(tier=3, configs=parse_configs(["plain_kernel_plus_history", "full"]),
+                 ids=["workspace_cross_domain"], repeats=2)
+    order = runner.probe_first(plan.cells)
+    assert [c.config.driver for c in order[:2]] == ["app", "plain"]
+    assert sorted(c.cell_id for c in order) == sorted(c.cell_id for c in plan.cells)
